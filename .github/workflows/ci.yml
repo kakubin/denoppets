@@ -10,9 +10,9 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: denoland/setup-deno@v1
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
         with:
           deno-version: vx.x.x
-      - run: deno lint
-      - run: deno test --unstable --no-run -A $(find -name "*.ts")
+      - run: deno task check
+      - run: deno task test

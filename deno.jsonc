@@ -1,0 +1,9 @@
+{
+  "lock": false,
+  "tasks": {
+    "pre-commit": "deno task fmt && deno task check && deno task test",
+    "fmt": "deno fmt **/*.ts",
+    "check": "deno check denops/**/*.ts && deno fmt --check **/*.ts && deno lint",
+    "test": "deno test -A denops/**/*.ts"
+  }
+}
