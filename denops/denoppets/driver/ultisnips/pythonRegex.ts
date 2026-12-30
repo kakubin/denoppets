@@ -51,9 +51,9 @@ const convert = (source: string, multiline: boolean): string | undefined => {
       converted += char;
     } else if (char === "[") {
       // "]" right after the beginning is an ordinary character
-      const [start] = rest.match(/^\[\^?\]?/)!;
-      converted += start.replace("]", "\\]");
-      i += start.length - 1;
+      const [all, start, bracket] = rest.match(/^(\[\^?)(\]?)/)!;
+      converted += bracket ? `${start}\\]` : start;
+      i += all.length - 1;
       inClass = true;
     } else if (rest.startsWith("(?P<")) {
       converted += "(?";
