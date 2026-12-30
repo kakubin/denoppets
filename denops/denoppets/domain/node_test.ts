@@ -1,0 +1,40 @@
+import { assertEquals } from "../dev/deps.ts";
+import { parseBody } from "../driver/snipmate/body.ts";
+import { Expansion } from "./expansion.ts";
+import { resolve } from "./node.ts";
+
+const render = async (
+  body: string,
+  options?: { selection?: string; prefix?: string },
+) => {
+  const nodes = await resolve(
+    parseBody(body),
+    (expr) => Promise.resolve(`<${expr}>`),
+    options,
+  );
+  return new Expansion(nodes).text;
+};
+
+Deno.test("resolve: uses the default of VISUAL without a selection", async () => {
+  assertEquals(await render("[${VISUAL}|${VISUAL:x`y`}]"), "[|x<y>]");
+});
+
+Deno.test("resolve: replaces VISUAL with the selection as is", async () => {
+  assertEquals(
+    await render("[${VISUAL:default}]", { selection: "$1 `x` \\" }),
+    "[$1 `x` \\]",
+  );
+});
+
+Deno.test("resolve: indents the selection like the line of VISUAL", async () => {
+  const selection = "a\n  b\n\nc";
+  assertEquals(
+    await render("if\n    ${0:${VISUAL}}\nend", { selection }),
+    "if\n    a\n      b\n\n    c\nend",
+  );
+  // The first line is indented by the text before the snippet
+  assertEquals(
+    await render("(${VISUAL})", { selection, prefix: "  x = " }),
+    "(a\n    b\n\n  c)",
+  );
+});

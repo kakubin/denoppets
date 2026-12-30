@@ -2,7 +2,12 @@ import type { Denops } from "./deps.ts";
 import { Expansion } from "./domain/expansion.ts";
 import type { Snippet } from "./domain/model.ts";
 import { resolve } from "./domain/node.ts";
-import { indentBody, type IndentOptions, toPosition } from "./domain/text.ts";
+import {
+  dedent,
+  indentBody,
+  type IndentOptions,
+  toPosition,
+} from "./domain/text.ts";
 import { parseBody } from "./driver/snipmate/body.ts";
 
 /** Result of denoppets#_context() */
@@ -14,6 +19,8 @@ export type Context = IndentOptions & {
   before: string;
   /** Text after the cursor in the current line */
   after: string;
+  /** Text cut by denoppets#cut_selection() and the indent of its first line */
+  selection: { lines: string[]; indent: string } | null;
 };
 
 type Frame = {
@@ -40,16 +47,21 @@ export class Session {
   /** Replaces the trigger before the cursor with the snippet. */
   async expand(snippet: Snippet, context: Context): Promise<void> {
     const body = indentBody(snippet.value, context.before, context);
+    const prefix = context.before.slice(0, -snippet.trigger.length);
+    const { selection } = context;
     const nodes = await resolve(
       parseBody(body),
       (expr) => this.#evaluate(expr),
+      {
+        prefix,
+        selection: selection
+          ? dedent(selection.lines, selection.indent)
+          : undefined,
+      },
     );
+    if (selection) await this.denops.call("denoppets#_clear_selection");
     const frame: Frame = {
-      expansion: new Expansion(
-        nodes,
-        context.before.slice(0, -snippet.trigger.length),
-        context.after,
-      ),
+      expansion: new Expansion(nodes, prefix, context.after),
       bufnr: context.bufnr,
       firstLine: context.lnum,
       linesBelow: context.lineCount - context.lnum,
