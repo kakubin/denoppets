@@ -1,4 +1,4 @@
-import { assertEquals } from "../deps.ts";
+import { assertEquals } from "../dev/deps.ts";
 import { InternalSource } from "./internalSource.ts";
 import type { Finder, Loader } from "./model.ts";
 

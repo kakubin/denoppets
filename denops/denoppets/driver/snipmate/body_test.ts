@@ -1,4 +1,4 @@
-import { assertEquals } from "../../deps.ts";
+import { assertEquals } from "../../dev/deps.ts";
 import { parseBody } from "./body.ts";
 
 const text = (value: string) => ({ type: "text" as const, value });

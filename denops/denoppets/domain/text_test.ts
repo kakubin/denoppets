@@ -1,4 +1,4 @@
-import { assertEquals } from "../deps.ts";
+import { assertEquals } from "../dev/deps.ts";
 import { indentBody, toPosition } from "./text.ts";
 
 Deno.test("indentBody: follows the current line and options", () => {

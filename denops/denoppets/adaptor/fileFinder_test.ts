@@ -1,4 +1,4 @@
-import { assertEquals } from "../deps.ts";
+import { assertEquals } from "../dev/deps.ts";
 import { dirGlob } from "../driver/denoFileFinder.ts";
 import { generatePattern } from "../driver/snipmate/pattern.ts";
 import { generateFinder, type Glober } from "./fileFinder.ts";
