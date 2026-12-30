@@ -1,17 +1,25 @@
+/** Converts text, such as `${1/pattern/replacement/}` */
+export type Transform = (text: string) => string;
+
+/** Mirror of a tabstop whose text is converted */
+type TransformedMirror = { type: "mirror"; id: number; transform: Transform };
+
 /** Syntax tree of a snippet body. */
 export type Node =
   | { type: "text"; value: string }
   /** `$1`, `${1}` or `${1:default}` */
   | { type: "tabstop"; id: number; children: Node[] }
   /** `${VISUAL}` or `${VISUAL:default}` */
-  | { type: "visual"; children: Node[] }
+  | { type: "visual"; children: Node[]; transform?: Transform }
+  | TransformedMirror
   /** An expression evaluated by Vim, written in backticks */
   | { type: "eval"; expr: string };
 
 /** Syntax tree without anything left to evaluate. */
 export type ResolvedNode =
   | { type: "text"; value: string }
-  | { type: "tabstop"; id: number; children: ResolvedNode[] };
+  | { type: "tabstop"; id: number; children: ResolvedNode[] }
+  | TransformedMirror;
 
 /**
  * Evaluates expressions and fills in `${VISUAL}`.
@@ -47,10 +55,12 @@ export const resolve = async (
             resolved.push(...await walk(node.children));
           } else {
             const indent = line.match(/^\s*/)![0];
-            resolved.push(
-              text(selection.replace(/\n(?=[^\n])/g, `\n${indent}`)),
-            );
+            const indented = selection.replace(/\n(?=[^\n])/g, `\n${indent}`);
+            resolved.push(text(node.transform?.(indented) ?? indented));
           }
+          break;
+        case "mirror":
+          resolved.push(node);
           break;
         case "tabstop":
           resolved.push({ ...node, children: await walk(node.children) });

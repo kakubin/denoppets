@@ -1,5 +1,5 @@
 import { assertEquals } from "../dev/deps.ts";
-import { parseSnipmateBody } from "../driver/body.ts";
+import { parseSnipmateBody, parseUltisnipsBody } from "../driver/body.ts";
 import { Expansion } from "./expansion.ts";
 import { resolve } from "./node.ts";
 
@@ -129,4 +129,18 @@ Deno.test("Expansion: is never stale without mirrors", async () => {
   const e = await expand("${1:x} $2");
   e.sync("foo ");
   assertEquals([e.hasMirrors, e.isStale], [false, false]);
+});
+
+Deno.test("Expansion: converts mirrors", async () => {
+  const e = new Expansion(
+    await resolve(
+      parseUltisnipsBody("${1/./\\u$0/} ${1:foo ${2:bar}}${1/.+/!/}${3/^/?/}"),
+      () => Promise.resolve(""),
+    ),
+  );
+  assertEquals([e.text, e.hasMirrors], ["Foo bar foo bar!?", true]);
+  assertEquals([e.current, selected(e)], [1, "foo bar"]);
+  assertEquals(e.sync("Foo bar !?"), true);
+  e.refresh();
+  assertEquals([e.text, e.range], [" ?", { start: 1, end: 1 }]);
 });

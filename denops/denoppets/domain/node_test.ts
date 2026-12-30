@@ -1,5 +1,5 @@
 import { assertEquals } from "../dev/deps.ts";
-import { parseSnipmateBody } from "../driver/body.ts";
+import { parseSnipmateBody, parseUltisnipsBody } from "../driver/body.ts";
 import { Expansion } from "./expansion.ts";
 import { resolve } from "./node.ts";
 
@@ -36,5 +36,15 @@ Deno.test("resolve: indents the selection like the line of VISUAL", async () => 
   assertEquals(
     await render("(${VISUAL})", { selection, prefix: "  x = " }),
     "(a\n    b\n\n  c)",
+  );
+});
+
+Deno.test("resolve: converts VISUAL and its default", async () => {
+  const nodes = parseUltisnipsBody("(${VISUAL:x\\/ y/ /, /g})");
+  const evaluate = () => Promise.resolve("");
+  assertEquals(new Expansion(await resolve(nodes, evaluate)).text, "(x/, y)");
+  assertEquals(
+    new Expansion(await resolve(nodes, evaluate, { selection: "a b" })).text,
+    "(a, b)",
   );
 });

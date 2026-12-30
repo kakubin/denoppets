@@ -5,3 +5,7 @@ endsnippet
 snippet expr2
 `!v toupper("x") . '\`'``!v 1 + 2`
 endsnippet
+
+snippet acc
+set${1/./\u$0/}(${1:name})${1/.+/ \/\/ $0/}
+endsnippet

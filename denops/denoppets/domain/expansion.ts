@@ -133,6 +133,7 @@ export class Expansion {
   /** The first tabstop with a default is the definition; others mirror it. */
   #collectDefinitions(nodes: ResolvedNode[]) {
     for (const node of nodes) {
+      if (node.type === "mirror") this.#hasMirrors = true;
       if (node.type !== "tabstop") continue;
       const known = this.#definitions.get(node.id);
       if (known) this.#hasMirrors = true;
@@ -160,14 +161,17 @@ export class Expansion {
         // Self reference such as ${1:$1}
         if (parents.includes(node.id)) continue;
 
-        const definition = this.#definitions.get(node.id)!;
+        const definition = this.#definitions.get(node.id);
         const isMirror = mirror || definition !== node;
         const input = this.#inputs.get(node.id);
         const start = text.length;
         if (input !== undefined) {
           text += input;
         } else {
-          walk(definition.children, [...parents, node.id], isMirror);
+          walk(definition?.children ?? [], [...parents, node.id], isMirror);
+        }
+        if (node.type === "mirror") {
+          text = text.slice(0, start) + node.transform(text.slice(start));
         }
         if (!isMirror) stops.set(node.id, { start, end: text.length });
       }

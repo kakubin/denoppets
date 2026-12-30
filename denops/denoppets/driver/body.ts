@@ -1,4 +1,8 @@
 import type { Node } from "../domain/node.ts";
+import {
+  createTransform,
+  transformationSyntax,
+} from "./ultisnips/transformation.ts";
 
 type Dialect = {
   /** Characters that lose their meaning after a backslash */
@@ -7,6 +11,7 @@ type Dialect = {
   balancesBraces: boolean;
   /** Captures the expression evaluated by Vim */
   vimExpression: RegExp;
+  hasTransformations: boolean;
 };
 
 const createParser = (dialect: Dialect) => (body: string): Node[] =>
@@ -17,6 +22,7 @@ export const parseSnipmateBody = createParser({
   escapable: "$`\\}",
   balancesBraces: false,
   vimExpression: /`([^`]*)`/,
+  hasTransformations: false,
 });
 
 /** Parses the body of an UltiSnips snippet. */
@@ -24,6 +30,7 @@ export const parseUltisnipsBody = createParser({
   escapable: "$`\\{}",
   balancesBraces: true,
   vimExpression: /`!v\s((?:\\`|[^`])*)`/,
+  hasTransformations: true,
 });
 
 const parseNodes = (
@@ -108,7 +115,11 @@ const parseDollar = (
   const pattern = /\$(?:(\d+)|\{(\d+|VISUAL)([:}]))/y;
   pattern.lastIndex = pos;
   const matched = pattern.exec(src);
-  if (!matched) return;
+  if (!matched) {
+    return dialect.hasTransformations
+      ? parseTransformation(src, pos)
+      : undefined;
+  }
 
   const [, bare, braced, delimiter] = matched;
   const create = (name: string, children: Node[]): Node =>
@@ -120,6 +131,11 @@ const parseDollar = (
     return [create(bare ?? braced, []), pattern.lastIndex];
   }
 
+  if (dialect.hasTransformations && braced === "VISUAL") {
+    const parsed = parseTransformation(src, pos);
+    if (parsed) return parsed;
+  }
+
   const [children, end, closed] = parseNodes(
     src,
     pattern.lastIndex,
@@ -128,4 +144,26 @@ const parseDollar = (
   );
   // Without a closing brace, it is just text
   return closed ? [create(braced, children), end] : undefined;
+};
+
+const parseTransformation = (
+  src: string,
+  pos: number,
+): [node: Node, end: number] | undefined => {
+  const matched = matchAt(transformationSyntax, src, pos);
+  if (!matched) return;
+
+  const [all, id, alternative = "", pattern, replacement, options] = matched;
+  const transform = createTransform(pattern, replacement, options);
+  if (!transform) return;
+
+  const end = pos + all.length;
+  if (id !== undefined) {
+    return [{ type: "mirror", id: Number(id), transform }, end];
+  }
+  const value = transform(alternative.replace(/\\([^])/g, "$1"));
+  return [
+    { type: "visual", children: [{ type: "text", value }], transform },
+    end,
+  ];
 };
