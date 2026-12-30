@@ -1,11 +1,21 @@
 export type Snippet = {
   trigger: string;
+  /** Where the trigger is expanded. The default is "word". */
+  position?: TriggerPosition;
   description: string | null;
   value: string;
   filetype: FileType;
   priority: number;
   snippetType: SnippetType;
 };
+
+/**
+ * - `lineStart`: only after the indent
+ * - `space`: also after whitespace
+ * - `word`: also after a symbol, but not in the middle of a word
+ * - `anywhere`: even in the middle of a word
+ */
+export type TriggerPosition = "lineStart" | "space" | "word" | "anywhere";
 
 export type FileType = string;
 

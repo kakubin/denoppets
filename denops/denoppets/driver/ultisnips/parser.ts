@@ -1,7 +1,9 @@
+import type { TriggerPosition } from "../../domain/model.ts";
 import { createTransform, transformationSyntax } from "./transformation.ts";
 
 export type Definition = {
   trigger: string;
+  position: TriggerPosition;
   description: string | null;
   value: string;
   priority: number;
@@ -53,8 +55,9 @@ export const parse = (
         i = end;
         const head = keyword === "snippet" ? parseHead(rest) : undefined;
         if (head && !hasPython && isSupported(head.options, value)) {
-          const { trigger, description } = head;
-          definitions.push({ trigger, description, value, priority });
+          const { trigger, description, options } = head;
+          const position = toPosition(options);
+          definitions.push({ trigger, position, description, value, priority });
         }
         hasPython = false;
         break;
@@ -89,6 +92,12 @@ const parseHead = (head: string): Head | undefined => {
     rest = rest.slice(1, -1);
   }
   return rest ? { trigger: rest, description, options } : undefined;
+};
+
+const toPosition = (options: string): TriggerPosition => {
+  if (options.includes("b")) return "lineStart";
+  if (options.includes("w")) return "word";
+  return options.includes("i") ? "anywhere" : "space";
 };
 
 /** Syntax that does not need further checks: escapes and Vim expressions */

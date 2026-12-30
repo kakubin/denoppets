@@ -1,6 +1,6 @@
 import { autocmd, Denops, ensure, is } from "./deps.ts";
 import { Denoppets } from "./denoppets.ts";
-import { findByTrigger } from "./domain/trigger.ts";
+import { dropShadowed, findByTrigger } from "./domain/trigger.ts";
 import { Session } from "./session.ts";
 
 export async function main(denops: Denops) {
@@ -32,7 +32,7 @@ export async function main(denops: Denops) {
     },
 
     async snippetsInCurrentScope(): Promise<unknown> {
-      return await currentSnippets();
+      return dropShadowed(await currentSnippets());
     },
 
     async canExpandSnippet(): Promise<boolean> {

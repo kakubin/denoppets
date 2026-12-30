@@ -1,5 +1,4 @@
 import { Source } from "./domain/source.ts";
-import { dropShadowed } from "./domain/trigger.ts";
 import { dirGlob } from "./driver/denoFileFinder.ts";
 import { readFile } from "./driver/denoFileReader.ts";
 import {
@@ -22,6 +21,6 @@ export class Denoppets {
   }
 
   currentSnippets(filetype: string) {
-    return dropShadowed(this._source.snippetsFor(filetype));
+    return this._source.snippetsFor(filetype);
   }
 }

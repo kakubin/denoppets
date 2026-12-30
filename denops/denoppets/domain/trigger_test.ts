@@ -1,5 +1,5 @@
 import { assertEquals } from "../dev/deps.ts";
-import type { Snippet } from "./model.ts";
+import type { Snippet, TriggerPosition } from "./model.ts";
 import { dropShadowed, findByTrigger } from "./trigger.ts";
 
 const snippet = (trigger: string, filetype = "ruby"): Snippet => ({
@@ -51,4 +51,27 @@ Deno.test("dropShadowed: leaves the snippet to be expanded", () => {
   const high = snippet("a");
   const other = snippet("b");
   assertEquals(dropShadowed([low, other, high]), [high, other]);
+});
+
+Deno.test("findByTrigger: respects the position", () => {
+  const texts = ["def", "  def", "x def", "(def", "undef"];
+  const matched = (position: TriggerPosition) =>
+    texts.filter((text) =>
+      findByTrigger([{ ...snippet("def"), position }], text)
+    );
+  assertEquals(matched("lineStart"), texts.slice(0, 2));
+  assertEquals(matched("space"), texts.slice(0, 3));
+  assertEquals(matched("word"), texts.slice(0, 4));
+  assertEquals(matched("anywhere"), texts);
+});
+
+Deno.test("findByTrigger: falls back to a snippet allowed there", () => {
+  const preferred: Snippet = {
+    ...snippet("def"),
+    position: "lineStart",
+    priority: 1,
+  };
+  const other = snippet("def");
+  assertEquals(findByTrigger([preferred, other], "def"), preferred);
+  assertEquals(findByTrigger([preferred, other], "x def"), other);
 });
