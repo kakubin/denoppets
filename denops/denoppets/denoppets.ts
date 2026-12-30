@@ -12,8 +12,8 @@ export class Denoppets {
     );
   }
 
-  entry(filetype: string) {
-    this._source.entry(filetype);
+  async entry(filetype: string) {
+    await this._source.entry(filetype);
   }
 
   currentSnippets(filetype: string) {
