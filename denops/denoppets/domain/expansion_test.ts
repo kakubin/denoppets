@@ -73,3 +73,41 @@ Deno.test("Expansion: self references do not loop", async () => {
   assertEquals((await expand("${1:a$1}")).text, "a");
   assertEquals((await expand("${1:a$2}${2:b$1}")).text, "abba");
 });
+
+Deno.test("Expansion: keeps the text around the snippet", async () => {
+  const nodes = await resolve(
+    parseBody("f(${1:x})"),
+    () => Promise.resolve(""),
+  );
+  const e = new Expansion(nodes, "a = ", ";");
+  assertEquals([e.text, selected(e)], ["a = f(x);", "x"]);
+  assertEquals(e.sync("a = f(foo);"), true);
+  e.moveTo(0);
+  assertEquals([e.text, e.range], ["a = f(foo);", { start: 10, end: 10 }]);
+});
+
+Deno.test("Expansion: restores removed trailing whitespace on move", async () => {
+  const e = await expand("begin\n  $0\nrescue ${1:E} => ${2:e}\nend");
+  assertEquals(e.sync("begin\n\nrescue E => e\nend"), true);
+  assertEquals(selected(e), "E");
+  assertEquals(e.sync("begin\n\nrescue Foo => e\nend"), true);
+  e.moveTo(2);
+  assertEquals(e.text, "begin\n  \nrescue Foo => e\nend");
+  assertEquals(e.sync("begin\n\nrescue Foo => e\nend"), true);
+  e.moveTo(0);
+  assertEquals(e.range, { start: 8, end: 8 });
+});
+
+Deno.test("Expansion: accepts input where the indent was removed", async () => {
+  const e = await expand("  $1\nend");
+  assertEquals(e.sync("foo\nend"), true);
+  assertEquals(selected(e), "foo");
+  e.moveTo(0);
+  assertEquals(e.text, "  foo\nend");
+});
+
+Deno.test("Expansion: keeps nested tabstops when only whitespace is removed", async () => {
+  const e = await expand("${1:a\n  ${2}\nb}");
+  assertEquals(e.sync("a\n\nb"), true);
+  assertEquals(e.neighbor(1), 2);
+});
