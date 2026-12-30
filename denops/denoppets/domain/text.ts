@@ -15,6 +15,14 @@ export const indentBody = (
   }).join("\n");
 };
 
+/** Removes `indent` from each line as far as the line starts with it. */
+export const dedent = (lines: string[], indent: string): string =>
+  lines.map((line) => {
+    let length = 0;
+    while (length < indent.length && line[length] === indent[length]) length++;
+    return line.slice(length);
+  }).join("\n");
+
 /** Converts an offset to a line number and a 1-based byte column of Vim. */
 export const toPosition = (
   text: string,

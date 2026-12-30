@@ -38,6 +38,37 @@ function! denoppets#can_jump_backwards() abort
   return s:request('canJumpBackwards')
 endfunction
 
+let s:selection = v:null
+
+" Cuts the selected text and starts Insert mode. The next snippet uses the text
+" for ${VISUAL}. Call this in Visual mode with a <Cmd> mapping.
+function! denoppets#cut_selection() abort
+  let l:mode = mode()
+  if l:mode !=# 'v' && l:mode !=# 'V'
+    return v:false
+  endif
+
+  let l:lines = getregion(getpos('v'), getpos('.'), {'type': l:mode})
+  let l:indent = matchstr(getline(min([line('v'), line('.')])), '^\s*')
+  let s:selection = {'lines': l:lines, 'indent': l:indent}
+
+  let l:keys = '"_c'
+  if l:mode ==# 'V'
+    let l:keys ..= printf("\<Cmd>call denoppets#_set_line(%s)\<CR>", string(l:indent))
+  endif
+  call feedkeys(l:keys, 'ni')
+  return v:true
+endfunction
+
+function! denoppets#_set_line(text) abort
+  call setline('.', a:text)
+  call cursor(line('.'), strlen(a:text) + 1)
+endfunction
+
+function! denoppets#_clear_selection() abort
+  let s:selection = v:null
+endfunction
+
 function! s:request(method) abort
   if denops#server#status() !=# 'running' || !denops#plugin#is_loaded('denoppets')
     return v:false
@@ -56,6 +87,7 @@ function! denoppets#_context() abort
         \ 'after': strpart(l:line, l:col),
         \ 'expandtab': &expandtab ? v:true : v:false,
         \ 'shiftwidth': shiftwidth(),
+        \ 'selection': s:selection,
         \ }
 endfunction
 

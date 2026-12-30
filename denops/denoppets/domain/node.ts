@@ -13,30 +13,52 @@ export type ResolvedNode =
   | { type: "text"; value: string }
   | { type: "tabstop"; id: number; children: ResolvedNode[] };
 
+/**
+ * Evaluates expressions and fills in `${VISUAL}`.
+ *
+ * `selection` is the text for `${VISUAL}`, and `prefix` is the text before the
+ * snippet in its first line.
+ */
 export const resolve = async (
   nodes: Node[],
   evaluate: (expr: string) => Promise<string>,
+  { selection, prefix = "" }: { selection?: string; prefix?: string } = {},
 ): Promise<ResolvedNode[]> => {
-  const resolved: ResolvedNode[] = [];
-  for (const node of nodes) {
-    switch (node.type) {
-      case "text":
-        resolved.push(node);
-        break;
-      case "eval":
-        resolved.push({ type: "text", value: await evaluate(node.expr) });
-        break;
-      case "visual":
-        // Selected text is not supported yet, so always use the default
-        resolved.push(...await resolve(node.children, evaluate));
-        break;
-      case "tabstop":
-        resolved.push({
-          ...node,
-          children: await resolve(node.children, evaluate),
-        });
-        break;
+  /** Current line so far, which tells the indent for the selection */
+  let line = prefix;
+  const text = (value: string): ResolvedNode => {
+    const lineBreak = value.lastIndexOf("\n");
+    line = lineBreak === -1 ? line + value : value.slice(lineBreak + 1);
+    return { type: "text", value };
+  };
+
+  const walk = async (nodes: Node[]): Promise<ResolvedNode[]> => {
+    const resolved: ResolvedNode[] = [];
+    for (const node of nodes) {
+      switch (node.type) {
+        case "text":
+          resolved.push(text(node.value));
+          break;
+        case "eval":
+          resolved.push(text(await evaluate(node.expr)));
+          break;
+        case "visual":
+          if (selection === undefined) {
+            resolved.push(...await walk(node.children));
+          } else {
+            const indent = line.match(/^\s*/)![0];
+            resolved.push(
+              text(selection.replace(/\n(?=[^\n])/g, `\n${indent}`)),
+            );
+          }
+          break;
+        case "tabstop":
+          resolved.push({ ...node, children: await walk(node.children) });
+          break;
+      }
     }
-  }
-  return resolved;
+    return resolved;
+  };
+
+  return await walk(nodes);
 };

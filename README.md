@@ -24,6 +24,7 @@ call ddc#enable()
 call denoppets#enable()
 
 inoremap <C-e> <Cmd>call denoppets#expand_snippet()<CR>
+xnoremap <C-e> <Cmd>call denoppets#cut_selection()<CR>
 inoremap <C-b> <Cmd>call denoppets#jump_forwards()<CR>
 snoremap <C-b> <Cmd>call denoppets#jump_forwards()<CR>
 inoremap <C-z> <Cmd>call denoppets#jump_backwards()<CR>
@@ -40,6 +41,7 @@ you like, as in the example above.
 | `denoppets#expand_snippet()` | Expands the trigger before the cursor |
 | `denoppets#jump_forwards()` | Moves to the next tabstop |
 | `denoppets#jump_backwards()` | Moves to the previous tabstop |
+| `denoppets#cut_selection()` | Cuts the selected text for `${VISUAL}` |
 
 They return whether they did something. `denoppets#can_expand_snippet()`,
 `denoppets#can_jump_forwards()` and `denoppets#can_jump_backwards()` only check
@@ -50,6 +52,10 @@ The following snipMate syntax is supported:
 - Tabstops: `$1`, `${1:default}` (defaults can be nested) and `$0`
 - Mirrors: other occurrences of the same tabstop, updated when you jump
 - Vim expressions: `` `strftime("%Y")` ``
+- Selected text: `${VISUAL}` and `${VISUAL:default}`
 
-`${VISUAL}` always expands to its default value, and substitutions like
-`${1/pat/rep/}` are not supported yet.
+To use `${VISUAL}`, select text in Visual mode, call
+`denoppets#cut_selection()`, and expand a snippet. Blockwise selections are not
+supported.
+
+Substitutions like `${1/pat/rep/}` are not supported yet.
