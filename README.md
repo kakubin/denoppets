@@ -63,6 +63,7 @@ The following syntax is supported:
   `${VISUAL/pattern/replacement/options}`, except for the option `a`
 - Vim expressions: `` `strftime("%Y")` `` in snipMate and
   `` `!v strftime("%Y")` `` in UltiSnips
+- Python code in UltiSnips: `` `!p snip.rv = t[1].upper()` `` and `global !p`
 - Selected text: `${VISUAL}` and `${VISUAL:default}`
 
 To use `${VISUAL}`, select text in Visual mode, call
@@ -71,7 +72,17 @@ supported.
 
 Substitutions in snipMate snippets are not supported yet.
 
-UltiSnips support is in progress. Snippets with Python or shell code, choices,
-regular expression triggers, `context` or actions are not loaded yet. The
-options `b`, `i` and `w` are supported. Other options and `clearsnippets` are
-ignored.
+UltiSnips support is in progress. Snippets with shell code, choices, regular
+expression triggers, `context` or actions are not loaded yet. The options `b`,
+`i` and `w` are supported. Other options and `clearsnippets` are ignored.
+
+### Python code
+
+Python code in snippets runs on [Pyodide](https://pyodide.org), so Python does
+not have to be installed. It is downloaded once, and starts when a snippet with
+Python code is expanded for the first time.
+
+Python runs apart from your system: it cannot read files except for modules in
+`python3/` and `pythonx/` of `'runtimepath'`, start processes, or use packages
+that you installed. The module `vim` only has `eval()`, `command()`, `error` and
+a read-only `current`.

@@ -75,6 +75,34 @@ export const scenarios = (selection: string): Scenario[] => [
     ],
   },
   {
+    name: "runs Python code while typing",
+    steps: [
+      { keys: "ipymirror<C-e>", expected: ["s", "[name] = NAME!; 4"] },
+      { keys: "f", expected: ["i", "f| = F!; short"] },
+      { keys: "oo", expected: ["i", "foo| = FOO!; 3"] },
+    ],
+  },
+  {
+    name: "runs Python code in the default of a tabstop",
+    steps: [
+      { keys: "ipydefault<C-e>", expected: ["s", "[e2e]-e2e"] },
+      { keys: "x", expected: ["i", "x|-x"] },
+    ],
+  },
+  {
+    name: "inserts lines from Python code with the indent",
+    steps: [
+      {
+        keys: "i  pylines<C-e>",
+        expected: ["i", "  {", "    a", "    b", "  }|"],
+      },
+    ],
+  },
+  {
+    name: "goes on after an error in Python code",
+    steps: [{ keys: "ipyerror<C-e>", expected: ["i", "ab2|"] }],
+  },
+  {
     name: "converts mirrors while typing",
     steps: [
       { keys: "iacc<C-e>", expected: ["s", "setName([name]) // name"] },

@@ -81,7 +81,8 @@ endfunction
 function! s:check(timer) abort
   let l:state = s:state()
   let s:matched = l:state ==# s:scenario.steps[len(s:actual)].expected ? s:matched + 1 : 0
-  if s:matched < 2 && reltimefloat(reltime(s:deadline)) < 3.0
+  " Pyodide is downloaded and started when it is used for the first time
+  if s:matched < 2 && reltimefloat(reltime(s:deadline)) < 20.0
     call timer_start(20, function('s:check'))
     return
   endif
