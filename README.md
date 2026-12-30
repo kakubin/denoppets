@@ -63,6 +63,7 @@ The following syntax is supported:
   `${VISUAL/pattern/replacement/options}`, except for the option `a`
 - Vim expressions: `` `strftime("%Y")` `` in snipMate and
   `` `!v strftime("%Y")` `` in UltiSnips
+- Python code in UltiSnips: `` `!p snip.rv = t[1].upper()` `` and `global !p`
 - Selected text: `${VISUAL}` and `${VISUAL:default}`
 
 To use `${VISUAL}`, select text in Visual mode, call
@@ -71,7 +72,12 @@ supported.
 
 Substitutions in snipMate snippets are not supported yet.
 
-UltiSnips support is in progress. Snippets with Python or shell code, choices,
-regular expression triggers, `context` or actions are not loaded yet. The
-options `b`, `i` and `w` are supported. Other options and `clearsnippets` are
-ignored.
+UltiSnips support is in progress. Snippets with shell code, choices, regular
+expression triggers, `context` or actions are not loaded yet. The options `b`,
+`i` and `w` are supported. Other options and `clearsnippets` are ignored.
+
+### Python code
+
+Python code in snippets runs in the editor. It needs Vim with `+python3`, or
+Neovim with [pynvim](https://github.com/neovim/pynvim). Check it with
+`:echo has("python3")`. Without it, snippets with Python code are not loaded.

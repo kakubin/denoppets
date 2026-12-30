@@ -1,12 +1,16 @@
 import { autocmd, Denops, ensure, is } from "./deps.ts";
 import { Denoppets } from "./denoppets.ts";
 import { dropShadowed, findByTrigger } from "./domain/trigger.ts";
+import { EditorRuntime } from "./driver/editorPython.ts";
 import { Session } from "./session.ts";
 
 export async function main(denops: Denops) {
   const unknown_rtp = await denops.eval("&rtp");
   const rtp = ensure(unknown_rtp, is.String);
-  const runtime = undefined;
+  // Vim may lack +python3, and Neovim needs pynvim
+  const runtime = await denops.call("has", "python3")
+    ? new EditorRuntime(denops)
+    : undefined;
   const denoppets = new Denoppets(rtp.split(","), {
     python: runtime !== undefined,
   });

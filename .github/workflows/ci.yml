@@ -32,10 +32,15 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: vx.x.x
+      # For Python in Vim and Neovim
+      - run: sudo apt-get update && sudo apt-get install -y python3-dev python3-pynvim
       # The oldest versions supported by denops.vim
       - uses: rhysd/action-setup-vim@v1
         with:
           version: v9.1.1646
+          configure-args: |
+            --with-features=huge --enable-fail-if-missing --enable-python3interp
+              --with-python3-command=/usr/bin/python3
       - uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
