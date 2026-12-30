@@ -1,4 +1,3 @@
-import { assertEquals } from "./../../deps.ts";
 import { FileProps, SnippetDefinition } from "./snippet.ts";
 
 type headProps = {
@@ -44,37 +43,3 @@ export const parse = (fileContents: string): FileProps => {
 
   return { definitions, extensions, priority: 0 };
 };
-
-Deno.test("parseHead", () => {
-  assertEquals(
-    parseHead("snippet def"),
-    { trigger: "def", description: null },
-  );
-  assertEquals(
-    parseHead("snippet caf allow function"),
-    { trigger: "caf", description: "allow function" },
-  );
-  assertEquals(
-    parseHead("snippet clai class .. initialize .. end"),
-    { trigger: "clai", description: "class .. initialize .. end" },
-  );
-});
-
-Deno.test("parseExtensions", () => {
-  assertEquals(
-    parseExtensions("extends"),
-    [""],
-  );
-  assertEquals(
-    parseExtensions("extends javascript"),
-    ["javascript"],
-  );
-  assertEquals(
-    parseExtensions("extends html, css, javascript"),
-    ["html", "css", "javascript"],
-  );
-  assertEquals(
-    parseExtensions("extends  html, css ,	javascript"),
-    ["html", "css", "javascript"],
-  );
-});

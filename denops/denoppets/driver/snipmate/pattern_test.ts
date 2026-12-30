@@ -1,4 +1,4 @@
-import { assertEquals } from "./../../deps.ts";
+import { assertEquals } from "../../dev/deps.ts";
 import { dirGlob } from "../denoFileFinder.ts";
 import { generatePattern } from "./pattern.ts";
 

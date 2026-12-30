@@ -1,4 +1,4 @@
-import { assertEquals } from "../deps.ts";
+import { assertEquals } from "../dev/deps.ts";
 import { parseBody } from "../driver/snipmate/body.ts";
 import { Expansion } from "./expansion.ts";
 import { resolve } from "./node.ts";
