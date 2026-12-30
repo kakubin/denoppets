@@ -1,17 +1,15 @@
+let s:script = expand('<sfile>:p:h:h') .. '/denops/denoppets/main.ts'
+
+" denops.vim discovers plugins in 'runtimepath' when it starts, so this only
+" matters when denoppets is added to 'runtimepath' after that.
 function! denoppets#enable() abort
-  if denops#plugin#is_loaded('denoppets')
+  if !exists('g:loaded_denops') || denops#server#status() !=# 'running'
     return
   endif
 
-  if exists('g:loaded_denops') && denops#server#status() ==# 'running'
-    silent! call denoppets#_register()
+  if !denops#plugin#is_loaded('denoppets')
+    call denops#plugin#load('denoppets', s:script)
   endif
-endfunction
-
-function! denoppets#_register() abort
-  call denops#plugin#register('denoppets',
-        \ denops#util#join_path(s:root_dir, 'denops', 'denoppets', 'main.ts'),
-        \ { 'mode': 'debug' })
 endfunction
 
 let g:denoppets#key_map = {
