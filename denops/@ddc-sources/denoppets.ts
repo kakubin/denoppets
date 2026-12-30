@@ -1,8 +1,8 @@
 import {
   BaseSource,
-  GatherArguments,
-} from "jsr:@shougo/ddc-vim@~9.5.0/./source";
-import { DdcGatherItems } from "jsr:@shougo/ddc-vim@~9.5.0/./types";
+  type DdcGatherItems,
+  type GatherArguments,
+} from "./denoppets/deps.ts";
 
 export type Snippet = {
   trigger: string;
