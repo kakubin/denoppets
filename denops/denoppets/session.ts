@@ -1,14 +1,14 @@
 import type { Denops } from "./deps.ts";
 import { Expansion } from "./domain/expansion.ts";
-import type { Snippet } from "./domain/model.ts";
-import { resolve } from "./domain/node.ts";
+import type { Snippet, SnippetType } from "./domain/model.ts";
+import { type Node, resolve } from "./domain/node.ts";
 import {
   dedent,
   indentBody,
   type IndentOptions,
   toPosition,
 } from "./domain/text.ts";
-import { parseBody } from "./driver/snipmate/body.ts";
+import { parseSnipmateBody, parseUltisnipsBody } from "./driver/body.ts";
 
 /** Result of denoppets#_context() */
 export type Context = IndentOptions & {
@@ -35,6 +35,11 @@ type Frame = {
 
 export type Direction = 1 | -1;
 
+const parsers: Record<SnippetType, (body: string) => Node[]> = {
+  snipmate: parseSnipmateBody,
+  UltiSnip: parseUltisnipsBody,
+};
+
 /** Reflects expansions to the buffer. */
 export class Session {
   /** Snippets can be expanded in a tabstop of another one, innermost last. */
@@ -54,7 +59,7 @@ export class Session {
     const prefix = context.before.slice(0, -snippet.trigger.length);
     const { selection } = context;
     const nodes = await resolve(
-      parseBody(body),
+      parsers[snippet.snippetType](body),
       (expr) => this.#evaluate(expr),
       {
         prefix,

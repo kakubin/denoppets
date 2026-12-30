@@ -1,11 +1,12 @@
 import { assertEquals } from "../dev/deps.ts";
-import { parseBody } from "../driver/snipmate/body.ts";
+import { parseSnipmateBody } from "../driver/body.ts";
 import { Expansion } from "./expansion.ts";
 import { resolve } from "./node.ts";
 
 const expand = async (body: string) =>
   new Expansion(
-    await resolve(parseBody(body), (expr) => Promise.resolve(`<${expr}>`)),
+    await resolve(parseSnipmateBody(body), (expr) =>
+      Promise.resolve(`<${expr}>`)),
   );
 
 const selected = (e: Expansion) => e.text.slice(e.range.start, e.range.end);
@@ -76,7 +77,7 @@ Deno.test("Expansion: self references do not loop", async () => {
 
 Deno.test("Expansion: keeps the text around the snippet", async () => {
   const nodes = await resolve(
-    parseBody("f(${1:x})"),
+    parseSnipmateBody("f(${1:x})"),
     () => Promise.resolve(""),
   );
   const e = new Expansion(nodes, "a = ", ";");

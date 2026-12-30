@@ -59,6 +59,13 @@ export const scenarios = (selection: string): Scenario[] => [
     ],
   },
   {
+    name: "expands UltiSnips snippets",
+    steps: [
+      { keys: "iset2<C-e>", expected: ["s", "[{}] = {}"] },
+      { keys: "a<C-b>", expected: ["i", "a = a|"] },
+    ],
+  },
+  {
     name: "updates mirrors around the cursor while typing",
     steps: [
       { keys: "iset<C-e>", expected: ["s", "x = [x]; x"] },
