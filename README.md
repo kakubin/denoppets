@@ -26,5 +26,6 @@ call denoppets#enable()
 call denoppets#register_key_map({
       \ 'expand': '<C-e>',
       \ 'forward': '<C-b>',
-      \ 'backward': '<C-z>')
+      \ 'backward': '<C-z>',
+      \ })
 ```
