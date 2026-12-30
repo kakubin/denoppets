@@ -1,19 +1,37 @@
-import type { Node } from "../../domain/node.ts";
+import type { Node } from "../domain/node.ts";
+
+type Dialect = {
+  /** Characters that lose their meaning after a backslash */
+  escapable: string;
+  /** Whether `{` and `}` in a default can be used in pairs without escaping */
+  balancesBraces: boolean;
+};
+
+const createParser = (dialect: Dialect) => (body: string): Node[] =>
+  parseNodes(body, 0, false, dialect)[0];
 
 /** Parses the body of a snipMate snippet. */
-export const parseBody = (body: string): Node[] => {
-  const [nodes] = parseNodes(body, 0, false);
-  return nodes;
-};
+export const parseSnipmateBody = createParser({
+  escapable: "$`\\}",
+  balancesBraces: false,
+});
+
+/** Parses the body of an UltiSnips snippet. */
+export const parseUltisnipsBody = createParser({
+  escapable: "$`\\{}",
+  balancesBraces: true,
+});
 
 const parseNodes = (
   src: string,
   start: number,
   nested: boolean,
+  dialect: Dialect,
 ): [nodes: Node[], end: number, closed: boolean] => {
   const nodes: Node[] = [];
   let text = "";
   let pos = start;
+  let openBraces = 0;
 
   const push = (node: Node) => {
     if (text) nodes.push({ type: "text", value: text });
@@ -31,13 +49,18 @@ const parseNodes = (
   while (pos < src.length) {
     const char = src[pos];
 
-    if (char === "\\" && isEscapable(src[pos + 1])) {
+    if (char === "\\" && isEscapable(src[pos + 1], dialect)) {
       text += src[pos + 1];
       pos += 2;
       continue;
     }
 
-    if (nested && char === "}") return finish(pos + 1, true);
+    if (nested && char === "}") {
+      if (!openBraces) return finish(pos + 1, true);
+      openBraces--;
+    } else if (dialect.balancesBraces && char === "{") {
+      openBraces++;
+    }
 
     if (char === "`") {
       const close = src.indexOf("`", pos + 1);
@@ -49,7 +72,7 @@ const parseNodes = (
     }
 
     if (char === "$") {
-      const parsed = parseDollar(src, pos);
+      const parsed = parseDollar(src, pos, dialect);
       if (parsed) {
         push(parsed[0]);
         pos = parsed[1];
@@ -64,12 +87,13 @@ const parseNodes = (
   return finish(pos, false);
 };
 
-const isEscapable = (char: string | undefined) =>
-  char !== undefined && "$`\\}".includes(char);
+const isEscapable = (char: string | undefined, { escapable }: Dialect) =>
+  char !== undefined && escapable.includes(char);
 
 const parseDollar = (
   src: string,
   pos: number,
+  dialect: Dialect,
 ): [node: Node, end: number] | undefined => {
   const pattern = /\$(?:(\d+)|\{(\d+|VISUAL)([:}]))/y;
   pattern.lastIndex = pos;
@@ -86,7 +110,12 @@ const parseDollar = (
     return [create(bare ?? braced, []), pattern.lastIndex];
   }
 
-  const [children, end, closed] = parseNodes(src, pattern.lastIndex, true);
+  const [children, end, closed] = parseNodes(
+    src,
+    pattern.lastIndex,
+    true,
+    dialect,
+  );
   // Without a closing brace, it is just text
   return closed ? [create(braced, children), end] : undefined;
 };

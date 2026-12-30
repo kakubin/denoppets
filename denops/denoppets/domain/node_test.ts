@@ -1,5 +1,5 @@
 import { assertEquals } from "../dev/deps.ts";
-import { parseBody } from "../driver/snipmate/body.ts";
+import { parseSnipmateBody } from "../driver/body.ts";
 import { Expansion } from "./expansion.ts";
 import { resolve } from "./node.ts";
 
@@ -8,7 +8,7 @@ const render = async (
   options?: { selection?: string; prefix?: string },
 ) => {
   const nodes = await resolve(
-    parseBody(body),
+    parseSnipmateBody(body),
     (expr) => Promise.resolve(`<${expr}>`),
     options,
   );

@@ -1,6 +1,6 @@
 import { assertEquals } from "../dev/deps.ts";
 import type { Snippet } from "./model.ts";
-import { findByTrigger } from "./trigger.ts";
+import { dropShadowed, findByTrigger } from "./trigger.ts";
 
 const snippet = (trigger: string, filetype = "ruby"): Snippet => ({
   trigger,
@@ -37,4 +37,18 @@ Deno.test("findByTrigger: prefers filetype snippets over global ones", () => {
   const ruby = snippet("def");
   assertEquals(findByTrigger([global, ruby], "def"), ruby);
   assertEquals(findByTrigger([ruby, global], "def"), ruby);
+});
+
+Deno.test("findByTrigger: prefers higher priorities", () => {
+  const low = { ...snippet("def"), priority: -50 };
+  const high = snippet("def", "_");
+  assertEquals(findByTrigger([low, high], "def"), high);
+  assertEquals(findByTrigger([high, low], "def"), high);
+});
+
+Deno.test("dropShadowed: leaves the snippet to be expanded", () => {
+  const low = { ...snippet("a"), priority: -50 };
+  const high = snippet("a");
+  const other = snippet("b");
+  assertEquals(dropShadowed([low, other, high]), [high, other]);
 });

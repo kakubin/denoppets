@@ -47,11 +47,19 @@ They return whether they did something. `denoppets#can_expand_snippet()`,
 `denoppets#can_jump_forwards()` and `denoppets#can_jump_backwards()` only check
 whether it is possible.
 
-The following snipMate syntax is supported:
+Snippets are loaded from the following files in `'runtimepath'`:
+
+- snipMate: `snippets/*.snippets` and `snippets/*/*.snippet`
+- UltiSnips: `UltiSnips/*.snippets` and `UltiSnips/*/*`
+
+If both have the same trigger, the one of UltiSnips is used, because the
+priority of snipMate snippets is -1000 as in UltiSnips.
+
+The following syntax is supported:
 
 - Tabstops: `$1`, `${1:default}` (defaults can be nested) and `$0`
 - Mirrors: other occurrences of the same tabstop, updated as you type
-- Vim expressions: `` `strftime("%Y")` ``
+- Vim expressions (snipMate only): `` `strftime("%Y")` ``
 - Selected text: `${VISUAL}` and `${VISUAL:default}`
 
 To use `${VISUAL}`, select text in Visual mode, call
@@ -59,3 +67,7 @@ To use `${VISUAL}`, select text in Visual mode, call
 supported.
 
 Substitutions like `${1/pat/rep/}` are not supported yet.
+
+UltiSnips support is in progress. Snippets with code in backticks,
+substitutions, choices, regular expression triggers, `context` or actions are
+not loaded yet. Other options such as `b` and `clearsnippets` are ignored.

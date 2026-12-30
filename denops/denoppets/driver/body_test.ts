@@ -1,0 +1,62 @@
+import { assertEquals } from "../dev/deps.ts";
+import { parseSnipmateBody, parseUltisnipsBody } from "./body.ts";
+
+const text = (value: string) => ({ type: "text" as const, value });
+
+Deno.test("parseSnipmateBody: tabstops", () => {
+  assertEquals(parseSnipmateBody("a $1 ${2} ${3:x ${4:y}}$0"), [
+    text("a "),
+    { type: "tabstop", id: 1, children: [] },
+    text(" "),
+    { type: "tabstop", id: 2, children: [] },
+    text(" "),
+    {
+      type: "tabstop",
+      id: 3,
+      children: [
+        text("x "),
+        { type: "tabstop", id: 4, children: [text("y")] },
+      ],
+    },
+    { type: "tabstop", id: 0, children: [] },
+  ]);
+});
+
+Deno.test("parseSnipmateBody: expressions and VISUAL", () => {
+  assertEquals(parseSnipmateBody('${1:`F("$1", "}")`}${VISUAL:t}'), [
+    {
+      type: "tabstop",
+      id: 1,
+      children: [{ type: "eval", expr: 'F("$1", "}")' }],
+    },
+    { type: "visual", children: [text("t")] },
+  ]);
+});
+
+Deno.test("parseSnipmateBody: escapes and symbols without special meaning", () => {
+  assertEquals(parseSnipmateBody("\\$1 \\`a\\` \\\\ \\n \\}"), [
+    text("$1 `a` \\ \\n }"),
+  ]);
+  assertEquals(parseSnipmateBody("${1:\\}}"), [
+    { type: "tabstop", id: 1, children: [text("}")] },
+  ]);
+  assertEquals(parseSnipmateBody("$foo ${bar} ` $"), [text("$foo ${bar} ` $")]);
+  assertEquals(parseSnipmateBody("${1:abc"), [text("${1:abc")]);
+});
+
+Deno.test("parseUltisnipsBody: braces in defaults", () => {
+  const tabstop = (value: string) => ({
+    type: "tabstop" as const,
+    id: 1,
+    children: [text(value)],
+  });
+  assertEquals(parseUltisnipsBody("${1:{a}} }"), [tabstop("{a}"), text(" }")]);
+  assertEquals(parseUltisnipsBody("${1:\\{a\\}}"), [tabstop("{a}")]);
+  assertEquals(parseUltisnipsBody("{ ${1:a} }"), [
+    text("{ "),
+    tabstop("a"),
+    text(" }"),
+  ]);
+  // snipMate does not have such rules
+  assertEquals(parseSnipmateBody("${1:{a}\\{"), [tabstop("{a"), text("\\{")]);
+});

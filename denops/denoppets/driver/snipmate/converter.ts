@@ -1,6 +1,9 @@
 import { FileProps } from "./snippet.ts";
 import type { FileType, Snippet } from "../../domain/model.ts";
 
+/** The same as in UltiSnips, whose snippets win over the ones of snipMate. */
+const BASE_PRIORITY = -1000;
+
 export const remap = (
   fileProps: FileProps,
   filetype: string,
@@ -9,7 +12,7 @@ export const remap = (
     return {
       ...definition,
       filetype,
-      priority: fileProps.priority,
+      priority: BASE_PRIORITY + fileProps.priority,
       snippetType: "snipmate",
     };
   });
