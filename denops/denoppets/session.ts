@@ -22,10 +22,6 @@ type Frame = {
   firstLine: number;
   /** Number of lines below the snippet, which locates its last line */
   linesBelow: number;
-  /** Text before the snippet in its first line */
-  prefix: string;
-  /** Text after the snippet in its last line */
-  suffix: string;
 };
 
 export type Direction = 1 | -1;
@@ -49,12 +45,14 @@ export class Session {
       (expr) => this.#evaluate(expr),
     );
     const frame: Frame = {
-      expansion: new Expansion(nodes),
+      expansion: new Expansion(
+        nodes,
+        context.before.slice(0, -snippet.trigger.length),
+        context.after,
+      ),
       bufnr: context.bufnr,
       firstLine: context.lnum,
       linesBelow: context.lineCount - context.lnum,
-      prefix: context.before.slice(0, -snippet.trigger.length),
-      suffix: context.after,
     };
     this.#frames.push(frame);
     await this.#apply(frame, context.before + context.after);
@@ -101,7 +99,7 @@ export class Session {
    * anymore.
    */
   async #sync(frame: Frame, context: Context): Promise<string | undefined> {
-    const { firstLine, linesBelow, prefix, suffix } = frame;
+    const { expansion, firstLine, linesBelow } = frame;
     const lastLine = context.lineCount - linesBelow;
     if (
       context.bufnr !== frame.bufnr ||
@@ -110,21 +108,13 @@ export class Session {
 
     const lines = await this.denops.call("getline", firstLine, lastLine);
     const actual = (lines as string[]).join("\n");
-    const end = actual.length - suffix.length;
-    if (
-      end < prefix.length ||
-      !actual.startsWith(prefix) || !actual.endsWith(suffix)
-    ) return;
-
-    return frame.expansion.sync(actual.slice(prefix.length, end))
-      ? actual
-      : undefined;
+    return expansion.sync(actual) ? actual : undefined;
   }
 
   /** Writes the expansion over `actual` and moves to the current tabstop. */
   async #apply(frame: Frame, actual: string): Promise<void> {
-    const { expansion, firstLine, prefix, suffix } = frame;
-    const text = prefix + expansion.text + suffix;
+    const { expansion, firstLine } = frame;
+    const { text, range } = expansion;
 
     if (text !== actual) {
       await this.denops.call(
@@ -135,11 +125,10 @@ export class Session {
       );
     }
 
-    const { start, end } = expansion.range;
     await this.denops.call(
       "denoppets#_move",
-      toPosition(text, prefix.length + start, firstLine),
-      toPosition(text, prefix.length + end, firstLine),
+      toPosition(text, range.start, firstLine),
+      toPosition(text, range.end, firstLine),
     );
 
     // The snippet is finished at $0

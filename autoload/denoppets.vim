@@ -125,8 +125,15 @@ endfunction
 " Starts Insert mode instead if the range is empty.
 function! denoppets#_move(start, end) abort
   let l:mode = mode()
-  if a:start == a:end && l:mode ==# 'i' && !pumvisible()
-    call cursor(a:start)
+  if a:start == a:end && l:mode ==# 'i'
+    if pumvisible()
+      " Stop the completion without leaving Insert mode, because autocommands
+      " for InsertLeave may remove the indent before the cursor
+      call feedkeys(printf("\<C-x>\<C-z>\<Cmd>call cursor(%s)\<CR>",
+            \ string(a:start)), 'ni')
+    else
+      call cursor(a:start)
+    endif
     return
   endif
   call feedkeys(printf("%s\<Cmd>call denoppets#_select(%s, %s)\<CR>",

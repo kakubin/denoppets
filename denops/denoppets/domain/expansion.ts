@@ -23,14 +23,19 @@ export class Expansion {
   #text: string;
   #range: Range;
 
-  constructor(nodes: ResolvedNode[]) {
-    this.#nodes = nodes;
+  /** `prefix` and `suffix` are the text around the snippet in its lines. */
+  constructor(nodes: ResolvedNode[], prefix = "", suffix = "") {
     this.#collectDefinitions(nodes);
     if (!this.#definitions.has(0)) {
       const last: Tabstop = { type: "tabstop", id: 0, children: [] };
-      this.#nodes = [...nodes, last];
+      nodes = [...nodes, last];
       this.#definitions.set(0, last);
     }
+    this.#nodes = [
+      { type: "text", value: prefix },
+      ...nodes,
+      { type: "text", value: suffix },
+    ];
 
     const { text, stops } = this.#render();
     this.#current = sortedIds(stops)[0];
@@ -54,24 +59,31 @@ export class Expansion {
 
   /**
    * Takes in the text in the buffer.
-   * Returns false if anything but the current tabstop has been edited.
+   * Returns false if anything but the current tabstop has been edited, except
+   * for the removal of trailing whitespace, which is often done on save.
    */
   sync(actual: string): boolean {
     if (actual === this.#text) return true;
 
-    const { start } = this.#range;
-    const before = this.#text.slice(0, start);
-    const after = this.#text.slice(this.#range.end);
-    const end = actual.length - after.length;
-    if (end < start || !actual.startsWith(before) || !actual.endsWith(after)) {
-      return false;
-    }
+    const before = trimmable(this.#text.slice(0, this.#range.start));
+    const value = trimmable(
+      this.#text.slice(this.#range.start, this.#range.end),
+    );
+    const after = trimmable(this.#text.slice(this.#range.end));
+    const matched = new RegExp(`^(${before})([^]*?)${after}$`).exec(actual);
+    if (!matched) return false;
 
+    const [, { length: start }, input] = matched;
+    // An untouched default keeps its nested tabstops
+    if (
+      this.#inputs.has(this.#current) || !new RegExp(`^${value}$`).test(input)
+    ) {
+      this.#inputs.set(this.#current, input);
+    }
     // Mirrors are not updated until the next move, because `text` has to match
     // the buffer
-    this.#inputs.set(this.#current, actual.slice(start, end));
     this.#text = actual;
-    this.#range = { start, end };
+    this.#range = { start, end: start + input.length };
     return true;
   }
 
@@ -144,3 +156,9 @@ export class Expansion {
 
 const sortedIds = (stops: Map<number, Range>): number[] =>
   [...stops.keys()].sort((a, b) => order(a) < order(b) ? -1 : 1);
+
+/** Pattern that matches the text with or without its trailing whitespace. */
+const trimmable = (text: string): string =>
+  text
+    .replace(/[\\^$.*+?()[\]{}|\/]/g, "\\$&")
+    .replace(/[ \t]+(?=\n|$)/g, "(?:$&)?");
