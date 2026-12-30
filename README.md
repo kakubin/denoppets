@@ -29,3 +29,18 @@ call denoppets#register_key_map({
       \ 'backward': '<C-z>',
       \ })
 ```
+
+## Usage
+
+Type a trigger and press the `expand` key. Then use the `forward` and
+`backward` keys to move between tabstops. When there is nothing to expand or
+jump to, each key keeps its original behavior.
+
+The following snipMate syntax is supported:
+
+- Tabstops: `$1`, `${1:default}` (defaults can be nested) and `$0`
+- Mirrors: other occurrences of the same tabstop, updated when you jump
+- Vim expressions: `` `strftime("%Y")` ``
+
+`${VISUAL}` always expands to its default value, and substitutions like
+`${1/pat/rep/}` are not supported yet.
