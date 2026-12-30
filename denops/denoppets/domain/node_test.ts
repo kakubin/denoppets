@@ -39,12 +39,16 @@ Deno.test("resolve: indents the selection like the line of VISUAL", async () => 
   );
 });
 
-Deno.test("resolve: converts VISUAL and its default", async () => {
-  const nodes = parseUltisnipsBody("(${VISUAL:x\\/ y/ /, /g})");
-  const evaluate = () => Promise.resolve("");
-  assertEquals(new Expansion(await resolve(nodes, evaluate)).text, "(x/, y)");
-  assertEquals(
-    new Expansion(await resolve(nodes, evaluate, { selection: "a b" })).text,
-    "(a, b)",
-  );
+Deno.test("resolve: leaves transformations of VISUAL to Python", async () => {
+  const nodes = parseUltisnipsBody("  ${VISUAL:x/a/b/g}");
+  const code = async (selection?: string) =>
+    (await resolve(nodes, () => Promise.resolve(""), { selection }))[1];
+  assertEquals(await code(), {
+    type: "python",
+    code: 'snip.rv = _transform("x", "a", "b", "g")',
+  });
+  assertEquals(await code('a\n"b'), {
+    type: "python",
+    code: 'snip.rv = _transform("a\\n  \\"b", "a", "b", "g")',
+  });
 });

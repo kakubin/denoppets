@@ -60,7 +60,7 @@ The following syntax is supported:
 - Tabstops: `$1`, `${1:default}` (defaults can be nested) and `$0`
 - Mirrors: other occurrences of the same tabstop, updated as you type
 - Substitutions in UltiSnips: `${1/pattern/replacement/options}` and
-  `${VISUAL/pattern/replacement/options}`, except for the option `a`
+  `${VISUAL/pattern/replacement/options}`
 - Vim expressions: `` `strftime("%Y")` `` in snipMate and
   `` `!v strftime("%Y")` `` in UltiSnips
 - Python code in UltiSnips: `` `!p snip.rv = t[1].upper()` `` and `global !p`
@@ -78,6 +78,8 @@ expression triggers, `context` or actions are not loaded yet. The options `b`,
 
 ### Python code
 
-Python code in snippets runs in the editor. It needs Vim with `+python3`, or
+Python code in snippets runs in the editor, and so do substitutions, because
+they use the regular expressions of Python. They need Vim with `+python3`, or
 Neovim with [pynvim](https://github.com/neovim/pynvim). Check it with
-`:echo has("python3")`. Without it, snippets with Python code are not loaded.
+`:echo has("python3")`. Without it, snippets with Python code or substitutions
+are not loaded.

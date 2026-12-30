@@ -19,6 +19,7 @@ jobs:
           deno-version: vx.x.x
       - run: deno task check
       - run: deno task test
+      - run: deno task test:python
 
   e2e:
     runs-on: ubuntu-latest

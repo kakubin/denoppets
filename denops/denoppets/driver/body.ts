@@ -1,11 +1,18 @@
-import type { Node } from "../domain/node.ts";
-import {
-  createTransform,
-  transformationSyntax,
-} from "./ultisnips/transformation.ts";
+import { type Node, transform } from "../domain/node.ts";
 
 /** Vim expressions (`!v`) and Python code (`!p`) */
 export const ultisnipsCode = /`!([vp])(?=\s)[ \t]?((?:\\`|[^`])*)`/;
+
+const untilSlash = String.raw`((?:\\\/|[^\\/]|\\(?!\/))*)\/`;
+
+/**
+ * Matches `${1/pattern/replacement/options}`, and the same for `VISUAL` with an
+ * optional default. Captures the id, default, pattern, replacement and options.
+ */
+export const transformationSyntax = new RegExp(
+  String.raw`\$\{(?:(\d+)|VISUAL(?::((?:\\[^]|[^\\/}])*))?)\/` +
+    untilSlash + untilSlash + String.raw`([^}]*)\}`,
+);
 
 type Dialect = {
   /** Characters that lose their meaning after a backslash */
@@ -163,16 +170,14 @@ const parseTransformation = (
   if (!matched) return;
 
   const [all, id, alternative = "", pattern, replacement, options] = matched;
-  const transform = createTransform(pattern, replacement, options);
-  if (!transform) return;
-
   const end = pos + all.length;
   if (id !== undefined) {
-    return [{ type: "mirror", id: Number(id), transform }, end];
+    return [transform(`t[${id}]`, [pattern, replacement, options]), end];
   }
-  const value = transform(alternative.replace(/\\([^])/g, "$1"));
-  return [
-    { type: "visual", children: [{ type: "text", value }], transform },
-    end,
-  ];
+  const value = alternative.replace(/\\([^])/g, "$1");
+  return [{
+    type: "visual",
+    children: [{ type: "text", value }],
+    transformation: [pattern, replacement, options],
+  }, end];
 };

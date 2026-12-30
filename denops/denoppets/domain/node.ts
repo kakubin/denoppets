@@ -1,11 +1,18 @@
-/** Converts text, such as `${1/pattern/replacement/}` */
-export type Transform = (text: string) => string;
-
-/** Mirror of a tabstop whose text is converted */
-type TransformedMirror = { type: "mirror"; id: number; transform: Transform };
-
 /** Python code, whose value may change after each input */
 export type PythonBlock = { type: "python"; code: string };
+
+/** `/pattern/replacement/options` */
+export type Transformation = [string, string, string];
+
+/** Leaves a transformation to Python. `text` is an expression of Python. */
+export const transform = (
+  text: string,
+  transformation: Transformation,
+): PythonBlock => {
+  // Strings in JSON are also valid in Python
+  const args = transformation.map((arg) => JSON.stringify(arg)).join(", ");
+  return { type: "python", code: `snip.rv = _transform(${text}, ${args})` };
+};
 
 /** Syntax tree of a snippet body. */
 export type Node =
@@ -13,8 +20,7 @@ export type Node =
   /** `$1`, `${1}` or `${1:default}` */
   | { type: "tabstop"; id: number; children: Node[] }
   /** `${VISUAL}` or `${VISUAL:default}` */
-  | { type: "visual"; children: Node[]; transform?: Transform }
-  | TransformedMirror
+  | { type: "visual"; children: Node[]; transformation?: Transformation }
   /** An expression evaluated by Vim, written in backticks */
   | { type: "eval"; expr: string }
   | PythonBlock;
@@ -23,7 +29,6 @@ export type Node =
 export type ResolvedNode =
   | { type: "text"; value: string }
   | { type: "tabstop"; id: number; children: ResolvedNode[] }
-  | TransformedMirror
   | PythonBlock;
 
 /**
@@ -39,10 +44,10 @@ export const resolve = async (
 ): Promise<ResolvedNode[]> => {
   /** Current line so far, which tells the indent for the selection */
   let line = prefix;
-  const text = (value: string): ResolvedNode => {
+  const text = (value: string) => {
     const lineBreak = value.lastIndexOf("\n");
     line = lineBreak === -1 ? line + value : value.slice(lineBreak + 1);
-    return { type: "text", value };
+    return { type: "text" as const, value };
   };
 
   const walk = async (nodes: Node[]): Promise<ResolvedNode[]> => {
@@ -55,16 +60,21 @@ export const resolve = async (
         case "eval":
           resolved.push(text(await evaluate(node.expr)));
           break;
-        case "visual":
-          if (selection === undefined) {
-            resolved.push(...await walk(node.children));
-          } else {
-            const indent = line.match(/^\s*/)![0];
-            const indented = selection.replace(/\n(?=[^\n])/g, `\n${indent}`);
-            resolved.push(text(node.transform?.(indented) ?? indented));
-          }
+        case "visual": {
+          const indent = line.match(/^\s*/)![0];
+          const contents = selection === undefined
+            ? await walk(node.children)
+            : [text(selection.replace(/\n(?=[^\n])/g, `\n${indent}`))];
+          const { transformation } = node;
+          resolved.push(
+            ...contents.map((content) =>
+              transformation && content.type === "text"
+                ? transform(JSON.stringify(content.value), transformation)
+                : content
+            ),
+          );
           break;
-        case "mirror":
+        }
         case "python":
           resolved.push(node);
           break;
