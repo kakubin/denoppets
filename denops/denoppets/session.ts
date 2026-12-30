@@ -8,10 +8,12 @@ import {
   type IndentOptions,
   toPosition,
 } from "./domain/text.ts";
+import type { PythonRequest, PythonResult, PythonRuntime } from "./python.ts";
 import { parseSnipmateBody, parseUltisnipsBody } from "./driver/body.ts";
 
 /** Result of denoppets#_context() */
 export type Context = IndentOptions & {
+  tabstop: number;
   bufnr: number;
   lnum: number;
   lineCount: number;
@@ -22,7 +24,7 @@ export type Context = IndentOptions & {
   /** Completion may be active even if its menu is not visible */
   completing: boolean;
   /** Text cut by denoppets#cut_selection() and the indent of its first line */
-  selection: { lines: string[]; indent: string } | null;
+  selection: { mode: string; lines: string[]; indent: string } | null;
 };
 
 type Frame = {
@@ -31,6 +33,8 @@ type Frame = {
   firstLine: number;
   /** Number of lines below the snippet, which locates its last line */
   linesBelow: number;
+  /** Fixed part of requests to run Python code */
+  python: Omit<PythonRequest, "live" | "blocks" | "tabstops">;
 };
 
 export type Direction = 1 | -1;
@@ -46,8 +50,9 @@ export class Session {
   #frames: Frame[] = [];
   /** Buffer whose input is watched, or 0 */
   #watching = 0;
+  #lastId = 0;
 
-  constructor(private denops: Denops) {}
+  constructor(private denops: Denops, private runtime?: PythonRuntime) {}
 
   context(): Promise<Context> {
     return this.denops.call("denoppets#_context") as Promise<Context>;
@@ -58,14 +63,15 @@ export class Session {
     const body = indentBody(snippet.value, context.before, context);
     const prefix = context.before.slice(0, -snippet.trigger.length);
     const { selection } = context;
+    const selected = selection
+      ? dedent(selection.lines, selection.indent)
+      : undefined;
     const nodes = await resolve(
       parsers[snippet.snippetType](body),
       (expr) => this.#evaluate(expr),
       {
         prefix,
-        selection: selection
-          ? dedent(selection.lines, selection.indent)
-          : undefined,
+        selection: selected,
       },
     );
     if (selection) await this.denops.call("denoppets#_clear_selection");
@@ -74,8 +80,21 @@ export class Session {
       bufnr: context.bufnr,
       firstLine: context.lnum,
       linesBelow: context.lineCount - context.lnum,
+      python: {
+        id: ++this.#lastId,
+        globals: snippet.globals ?? [],
+        visual: { mode: selection?.mode ?? "", text: selected ?? "" },
+        indent: prefix.match(/^\s*/)![0],
+        options: {
+          expandtab: context.expandtab,
+          shiftwidth: context.shiftwidth,
+          tabstop: context.tabstop,
+        },
+      },
     };
     this.#frames.push(frame);
+    await this.#runPython(frame);
+    frame.expansion.refresh();
     await this.#apply(frame, context.before + context.after);
     await this.#watch();
   }
@@ -92,6 +111,7 @@ export class Session {
     // Leaving a nested snippet finishes it
     this.#frames.length = target.depth;
     const frame = this.#frames[target.depth - 1];
+    if (frame.expansion.isStale) await this.#runPython(frame);
     frame.expansion.moveTo(target.id);
     await this.#apply(frame, target.actual);
     await this.#watch();
@@ -118,6 +138,7 @@ export class Session {
     const { start, end } = expansion.range;
     if (cursor < start || cursor > end) return;
 
+    await this.#runPython(frame);
     const updated = expansion.preview();
     const isShifted =
       actual.slice(0, start) !== updated.text.slice(0, updated.range.start);
@@ -182,6 +203,43 @@ export class Session {
     const lines = await this.denops.call("getline", firstLine, lastLine);
     const actual = (lines as string[]).join("\n");
     return expansion.sync(actual) ? actual : undefined;
+  }
+
+  /** Runs Python code until the text settles, because blocks may depend on it. */
+  async #runPython({ expansion, python }: Frame): Promise<void> {
+    if (!this.runtime) return;
+    const live = this.#frames.map((frame) => frame.python.id);
+    const { indent } = python;
+
+    for (let i = 0; i < 10; i++) {
+      const { blocks, tabstops } = expansion.python;
+      if (!blocks.length) return;
+      const { values, error } = await this.#evaluatePython({
+        ...python,
+        live,
+        tabstops,
+        blocks: blocks.map(({ code, value }) => ({
+          // The body has been indented as a whole
+          code: indent ? code.replaceAll(`\n${indent}`, "\n") : code,
+          value,
+        })),
+      });
+      if (error) console.error(`Failed to run Python code: ${error}`);
+      if (!expansion.setPythonValues(values) || error) return;
+    }
+  }
+
+  /** The snippet is still useful even if Python does not work at all. */
+  async #evaluatePython(request: PythonRequest): Promise<PythonResult> {
+    try {
+      return await this.runtime!.evaluate(request);
+    } catch (error) {
+      const [message] = String(error).split("\n");
+      return {
+        values: request.blocks.map(({ value }) => value),
+        error: message,
+      };
+    }
   }
 
   /** Writes the expansion over `actual` and moves to the current tabstop. */

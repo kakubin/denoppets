@@ -4,6 +4,8 @@ export type Snippet = {
   position?: TriggerPosition;
   description: string | null;
   value: string;
+  /** Python code that has to run before the code in `value` */
+  globals?: string[];
   filetype: FileType;
   priority: number;
   snippetType: SnippetType;

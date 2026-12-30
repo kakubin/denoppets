@@ -69,3 +69,11 @@ Deno.test("parseUltisnipsBody: Vim expressions", () => {
     expr("'`\\.'"),
   ]);
 });
+
+Deno.test("parseUltisnipsBody: Python code", () => {
+  assertEquals(parseUltisnipsBody("`!p a`$1`!p\n  b\n  c`"), [
+    { type: "python", code: "a" },
+    { type: "tabstop", id: 1, children: [] },
+    { type: "python", code: "\n  b\n  c" },
+  ]);
+});

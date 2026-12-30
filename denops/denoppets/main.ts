@@ -6,8 +6,11 @@ import { Session } from "./session.ts";
 export async function main(denops: Denops) {
   const unknown_rtp = await denops.eval("&rtp");
   const rtp = ensure(unknown_rtp, is.String);
-  const denoppets = new Denoppets(rtp.split(","));
-  const session = new Session(denops);
+  const runtime = undefined;
+  const denoppets = new Denoppets(rtp.split(","), {
+    python: runtime !== undefined,
+  });
+  const session = new Session(denops, runtime);
 
   const load = async (ftEval: string) => {
     const filetypes = ["_", ...ftEval.split(".")];

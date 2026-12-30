@@ -50,7 +50,7 @@ function! denoppets#cut_selection() abort
 
   let l:lines = getregion(getpos('v'), getpos('.'), {'type': l:mode})
   let l:indent = matchstr(getline(min([line('v'), line('.')])), '^\s*')
-  let s:selection = {'lines': l:lines, 'indent': l:indent}
+  let s:selection = {'mode': l:mode, 'lines': l:lines, 'indent': l:indent}
 
   let l:keys = '"_c'
   if l:mode ==# 'V'
@@ -87,6 +87,7 @@ function! denoppets#_context() abort
         \ 'after': strpart(l:line, l:col),
         \ 'expandtab': &expandtab ? v:true : v:false,
         \ 'shiftwidth': shiftwidth(),
+        \ 'tabstop': &tabstop,
         \ 'selection': s:selection,
         \ 'completing': complete_info(['mode']).mode !=# '' ? v:true : v:false,
         \ }

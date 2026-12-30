@@ -9,10 +9,10 @@ import {
 export class Denoppets {
   private _source: Source;
 
-  constructor(rtp: string[]) {
+  constructor(rtp: string[], options: { python: boolean }) {
     this._source = new Source(
       snipmateSourceFactory(rtp, dirGlob, readFile),
-      ultisnipsSourceFactory(rtp, dirGlob, readFile),
+      ultisnipsSourceFactory(rtp, dirGlob, readFile, options),
     );
   }
 

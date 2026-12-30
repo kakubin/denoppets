@@ -7,10 +7,14 @@ export const ultisnipsSourceFactory = (
   rtp: string[],
   dirGlob: Glober,
   readFile: (filepath: string) => Promise<string>,
+  options: { python: boolean },
 ): { finder: Finder; loader: Loader } => ({
   finder: generateFinder(rtp, dirGlob)(generatePattern),
   loader: async (filetype, filepath) => {
-    const { definitions, extensions } = parse(await readFile(filepath));
+    const { definitions, extensions } = parse(
+      await readFile(filepath),
+      options,
+    );
     return {
       dependencies: extensions,
       snippets: definitions.map((definition) => ({

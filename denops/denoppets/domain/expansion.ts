@@ -1,4 +1,4 @@
-import type { ResolvedNode } from "./node.ts";
+import type { PythonBlock, ResolvedNode } from "./node.ts";
 
 type Tabstop = Extract<ResolvedNode, { type: "tabstop" }>;
 
@@ -22,6 +22,7 @@ export class Expansion {
   #current: number;
   #text: string;
   #range: Range;
+  #values = new Map<PythonBlock, string>();
   #hasMirrors = false;
   #stale = false;
 
@@ -54,6 +55,7 @@ export class Expansion {
     return this.#current;
   }
 
+  /** Whether some text depends on the input. */
   get hasMirrors(): boolean {
     return this.#hasMirrors;
   }
@@ -99,6 +101,36 @@ export class Expansion {
     return true;
   }
 
+  /** Code blocks in the snippet and the text of tabstops they refer to. */
+  get python(): {
+    blocks: { code: string; value: string }[];
+    tabstops: Record<number, string>;
+  } {
+    const { text, stops, blocks } = this.#render();
+    return {
+      blocks: blocks.map((block) => ({
+        code: block.code,
+        value: this.#values.get(block) ?? "",
+      })),
+      tabstops: Object.fromEntries(
+        [...stops].map(([id, { start, end }]) => [id, text.slice(start, end)]),
+      ),
+    };
+  }
+
+  /**
+   * Sets the text of the blocks in `python`. Returns false if nothing changed.
+   */
+  setPythonValues(values: string[]): boolean {
+    const changed = this.#render().blocks.filter((block, index) => {
+      const old = this.#values.get(block) ?? "";
+      this.#values.set(block, values[index]);
+      return old !== values[index];
+    });
+    if (changed.length) this.#stale = true;
+    return changed.length > 0;
+  }
+
   /** Finds the tabstop to visit next (1) or the one before (-1). */
   neighbor(direction: 1 | -1): number | undefined {
     const ids = sortedIds(this.#render().stops);
@@ -133,7 +165,9 @@ export class Expansion {
   /** The first tabstop with a default is the definition; others mirror it. */
   #collectDefinitions(nodes: ResolvedNode[]) {
     for (const node of nodes) {
-      if (node.type === "mirror") this.#hasMirrors = true;
+      if (node.type === "mirror" || node.type === "python") {
+        this.#hasMirrors = true;
+      }
       if (node.type !== "tabstop") continue;
       const known = this.#definitions.get(node.id);
       if (known) this.#hasMirrors = true;
@@ -144,8 +178,13 @@ export class Expansion {
     }
   }
 
-  #render(): { text: string; stops: Map<number, Range> } {
+  #render(): {
+    text: string;
+    stops: Map<number, Range>;
+    blocks: PythonBlock[];
+  } {
     const stops = new Map<number, Range>();
+    const blocks: PythonBlock[] = [];
     let text = "";
 
     const walk = (
@@ -156,6 +195,11 @@ export class Expansion {
       for (const node of nodes) {
         if (node.type === "text") {
           text += node.value;
+          continue;
+        }
+        if (node.type === "python") {
+          text += this.#values.get(node) ?? "";
+          if (!mirror) blocks.push(node);
           continue;
         }
         // Self reference such as ${1:$1}
@@ -178,7 +222,7 @@ export class Expansion {
     };
     walk(this.#nodes, [], false);
 
-    return { text, stops };
+    return { text, stops, blocks };
   }
 }
 

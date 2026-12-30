@@ -4,13 +4,16 @@ import {
   transformationSyntax,
 } from "./ultisnips/transformation.ts";
 
+/** Vim expressions (`!v`) and Python code (`!p`) */
+export const ultisnipsCode = /`!([vp])(?=\s)[ \t]?((?:\\`|[^`])*)`/;
+
 type Dialect = {
   /** Characters that lose their meaning after a backslash */
   escapable: string;
   /** Whether `{` and `}` in a default can be used in pairs without escaping */
   balancesBraces: boolean;
-  /** Captures the expression evaluated by Vim */
-  vimExpression: RegExp;
+  /** Captures the language, if any, and the code */
+  code: RegExp;
   hasTransformations: boolean;
 };
 
@@ -21,7 +24,7 @@ const createParser = (dialect: Dialect) => (body: string): Node[] =>
 export const parseSnipmateBody = createParser({
   escapable: "$`\\}",
   balancesBraces: false,
-  vimExpression: /`([^`]*)`/,
+  code: /`()([^`]*)`/,
   hasTransformations: false,
 });
 
@@ -29,7 +32,7 @@ export const parseSnipmateBody = createParser({
 export const parseUltisnipsBody = createParser({
   escapable: "$`\\{}",
   balancesBraces: true,
-  vimExpression: /`!v\s((?:\\`|[^`])*)`/,
+  code: ultisnipsCode,
   hasTransformations: true,
 });
 
@@ -74,10 +77,16 @@ const parseNodes = (
     }
 
     if (char === "`") {
-      const code = matchAt(dialect.vimExpression, src, pos);
-      if (code) {
-        push({ type: "eval", expr: code[1].replaceAll("\\`", "`") });
-        pos += code[0].length;
+      const matched = matchAt(dialect.code, src, pos);
+      if (matched) {
+        const [all, language, escaped] = matched;
+        const code = escaped.replaceAll("\\`", "`");
+        push(
+          language === "p"
+            ? { type: "python", code }
+            : { type: "eval", expr: code },
+        );
+        pos += all.length;
         continue;
       }
     }

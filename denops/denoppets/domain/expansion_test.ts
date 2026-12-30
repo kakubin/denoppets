@@ -144,3 +144,27 @@ Deno.test("Expansion: converts mirrors", async () => {
   e.refresh();
   assertEquals([e.text, e.range], [" ?", { start: 1, end: 1 }]);
 });
+
+Deno.test("Expansion: has values of Python code", async () => {
+  const body = "${1:a}`!p x`${2:`!p y`} $1";
+  const nodes = await resolve(
+    parseUltisnipsBody(body),
+    () => Promise.resolve(""),
+  );
+  const e = new Expansion(nodes);
+  assertEquals(e.python, {
+    blocks: [{ code: "x", value: "" }, { code: "y", value: "" }],
+    tabstops: { 0: "", 1: "a", 2: "" },
+  });
+  assertEquals(e.setPythonValues(["X", "Y"]), true);
+  assertEquals(e.setPythonValues(["X", "Y"]), false);
+  e.refresh();
+  assertEquals([e.text, selected(e)], ["aXY a", "a"]);
+  assertEquals(e.python.tabstops, { 0: "", 1: "a", 2: "Y" });
+
+  // The input replaces the code in the tabstop
+  e.moveTo(2);
+  assertEquals(e.sync("aXz a"), true);
+  assertEquals(e.python.blocks, [{ code: "x", value: "X" }]);
+  assertEquals(e.python.tabstops[2], "z");
+});
