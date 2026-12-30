@@ -1,4 +1,5 @@
 import type { TriggerPosition } from "../../domain/model.ts";
+import { ultisnipsCode } from "../body.ts";
 import { createTransform, transformationSyntax } from "./transformation.ts";
 
 export type Definition = {
@@ -6,6 +7,8 @@ export type Definition = {
   position: TriggerPosition;
   description: string | null;
   value: string;
+  /** Code in `global !p` of the file, if the snippet has Python code */
+  globals?: string[];
   priority: number;
 };
 
@@ -16,13 +19,17 @@ type Head = Pick<Definition, "trigger" | "description"> & { options: string };
  *
  * Snippets that cannot be expanded correctly yet are left out, so that they
  * do not hide another snippet with the same trigger.
+ * Python code needs a runtime, so it is up to the caller.
  */
 export const parse = (
   contents: string,
+  { python = false } = {},
 ): { definitions: Definition[]; extensions: string[] } => {
   const lines = contents.split(/\r?\n/);
   const definitions: Definition[] = [];
   const extensions: string[] = [];
+  /** Shared by all snippets in the file, even if they are above */
+  const globals: string[] = [];
   let priority = 0;
   /** Whether something like `context` precedes the next snippet */
   let hasPython = false;
@@ -53,11 +60,19 @@ export const parse = (
 
         const value = lines.slice(i + 1, end).join("\n");
         i = end;
+        if (keyword === "global" && rest === "!p") globals.push(value);
         const head = keyword === "snippet" ? parseHead(rest) : undefined;
-        if (head && !hasPython && isSupported(head.options, value)) {
+        if (head && !hasPython && isSupported(head.options, value, python)) {
           const { trigger, description, options } = head;
           const position = toPosition(options);
-          definitions.push({ trigger, position, description, value, priority });
+          definitions.push({
+            trigger,
+            position,
+            description,
+            value,
+            priority,
+            ...value.includes("`!p") && { globals },
+          });
         }
         hasPython = false;
         break;
@@ -100,25 +115,30 @@ const toPosition = (options: string): TriggerPosition => {
   return options.includes("i") ? "anywhere" : "space";
 };
 
-/** Syntax that does not need further checks: escapes and Vim expressions */
-const supportedSyntax = /\\[{}\\$`]|`!v\s(?:\\`|[^`])*`/;
 const syntax = new RegExp(
-  `${supportedSyntax.source}|${transformationSyntax.source}`,
+  [/\\[{}\\$`]/, ultisnipsCode, transformationSyntax].map((r) => r.source)
+    .join("|"),
   "g",
 );
 
 /**
  * Checks for regular expression triggers, choices, transformations that cannot
- * be converted, and code other than Vim expressions.
+ * be converted, and code in unsupported languages.
  */
-const isSupported = (options: string, value: string): boolean => {
+const isSupported = (
+  options: string,
+  value: string,
+  python: boolean,
+): boolean => {
   if (/[re]/.test(options)) return false;
   const rest = value.replace(
     syntax,
-    (all, _id, _alternative, pattern, replacement, options) =>
-      pattern === undefined || createTransform(pattern, replacement, options)
-        ? ""
-        : all,
+    (all, language, _code, _id, _default, pattern, replacement, options) => {
+      const isValid = pattern === undefined
+        ? language !== "p" || python
+        : createTransform(pattern, replacement, options);
+      return isValid ? "" : all;
+    },
   );
   return !/`|\$\{\d+[/|]|\$\{VISUAL(:[^}]*)?\//.test(rest);
 };

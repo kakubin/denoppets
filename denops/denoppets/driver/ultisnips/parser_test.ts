@@ -114,3 +114,26 @@ Deno.test("parse: reads where the trigger is expanded", () => {
   assertEquals(position("wi"), "word");
   assertEquals(position("bi"), "lineStart");
 });
+
+Deno.test("parse: loads Python code if there is a runtime", () => {
+  const contents = `global !p
+a = 1
+endglobal
+snippet a
+\`!p snip.rv = a\`
+endsnippet
+snippet b
+endsnippet
+snippet c
+\`date\`\`!p 1\`
+endsnippet
+global !p
+b = 2
+endglobal`;
+  assertEquals(triggers(contents), ["b"]);
+  const { definitions } = parse(contents, { python: true });
+  assertEquals(
+    definitions.map(({ trigger, globals }) => [trigger, globals]),
+    [["a", ["a = 1", "b = 2"]], ["b", undefined]],
+  );
+});

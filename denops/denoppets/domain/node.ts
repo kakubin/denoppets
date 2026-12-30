@@ -4,6 +4,9 @@ export type Transform = (text: string) => string;
 /** Mirror of a tabstop whose text is converted */
 type TransformedMirror = { type: "mirror"; id: number; transform: Transform };
 
+/** Python code, whose value may change after each input */
+export type PythonBlock = { type: "python"; code: string };
+
 /** Syntax tree of a snippet body. */
 export type Node =
   | { type: "text"; value: string }
@@ -13,13 +16,15 @@ export type Node =
   | { type: "visual"; children: Node[]; transform?: Transform }
   | TransformedMirror
   /** An expression evaluated by Vim, written in backticks */
-  | { type: "eval"; expr: string };
+  | { type: "eval"; expr: string }
+  | PythonBlock;
 
-/** Syntax tree without anything left to evaluate. */
+/** Syntax tree without anything left to evaluate but Python. */
 export type ResolvedNode =
   | { type: "text"; value: string }
   | { type: "tabstop"; id: number; children: ResolvedNode[] }
-  | TransformedMirror;
+  | TransformedMirror
+  | PythonBlock;
 
 /**
  * Evaluates expressions and fills in `${VISUAL}`.
@@ -60,6 +65,7 @@ export const resolve = async (
           }
           break;
         case "mirror":
+        case "python":
           resolved.push(node);
           break;
         case "tabstop":
