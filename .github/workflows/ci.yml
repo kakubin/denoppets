@@ -19,3 +19,27 @@ jobs:
           deno-version: vx.x.x
       - run: deno task check
       - run: deno task test
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: vim-denops/denops.vim
+          ref: v8.0.2
+          path: .denops.vim
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: vx.x.x
+      # The oldest versions supported by denops.vim
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          version: v9.1.1646
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: v0.11.3
+      - run: deno task test:e2e
+        env:
+          DENOPS_PATH: ${{ github.workspace }}/.denops.vim
