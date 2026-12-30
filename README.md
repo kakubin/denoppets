@@ -50,7 +50,7 @@ whether it is possible.
 The following snipMate syntax is supported:
 
 - Tabstops: `$1`, `${1:default}` (defaults can be nested) and `$0`
-- Mirrors: other occurrences of the same tabstop, updated when you jump
+- Mirrors: other occurrences of the same tabstop, updated as you type
 - Vim expressions: `` `strftime("%Y")` ``
 - Selected text: `${VISUAL}` and `${VISUAL:default}`
 

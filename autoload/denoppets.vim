@@ -88,6 +88,7 @@ function! denoppets#_context() abort
         \ 'expandtab': &expandtab ? v:true : v:false,
         \ 'shiftwidth': shiftwidth(),
         \ 'selection': s:selection,
+        \ 'completing': complete_info(['mode']).mode !=# '' ? v:true : v:false,
         \ }
 endfunction
 
@@ -99,7 +100,25 @@ function! denoppets#_replace(first, last, lines) abort
   elseif l:new < l:old
     call deletebufline('%', a:first + l:new, a:last)
   endif
-  call setline(a:first, a:lines[: min([l:old, l:new]) - 1])
+  for l:i in range(min([l:old, l:new]))
+    " Leave unchanged lines alone, especially while completing in one of them
+    if getline(a:first + l:i) !=# a:lines[l:i]
+      call setline(a:first + l:i, a:lines[l:i])
+    endif
+  endfor
+endfunction
+
+" Watches the input in the buffer, or stops watching if it is 0
+function! denoppets#_watch(bufnr) abort
+  augroup denoppets-watch
+    autocmd!
+    if a:bufnr
+      " InsertLeavePre is for input that is followed by <Esc> too quickly for
+      " TextChangedI
+      execute printf('autocmd TextChangedI,TextChangedP,CompleteDone,InsertLeavePre'
+            \ .. ' <buffer=%d> call s:request("updateMirrors")', a:bufnr)
+    endif
+  augroup END
 endfunction
 
 " Selects from start to end (exclusive), given as [lnum, col].

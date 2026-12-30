@@ -46,6 +46,10 @@ export async function main(denops: Denops) {
       return true;
     },
 
+    async updateMirrors(): Promise<void> {
+      await session.updateMirrors();
+    },
+
     async canJumpForwards(): Promise<boolean> {
       return await session.jumpable(1);
     },

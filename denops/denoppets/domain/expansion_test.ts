@@ -111,3 +111,21 @@ Deno.test("Expansion: keeps nested tabstops when only whitespace is removed", as
   assertEquals(e.sync("a\n\nb"), true);
   assertEquals(e.neighbor(1), 2);
 });
+
+Deno.test("Expansion: reflects the input to mirrors on refresh", async () => {
+  const e = await expand("$1 = ${1:x}; $1");
+  assertEquals([e.hasMirrors, e.isStale], [true, false]);
+  e.sync("x = foo; x");
+  assertEquals(e.isStale, true);
+  assertEquals(e.preview().text, "foo = foo; foo");
+  assertEquals(e.text, "x = foo; x");
+  e.refresh();
+  assertEquals([e.text, e.range], ["foo = foo; foo", { start: 6, end: 9 }]);
+  assertEquals([e.current, e.isStale], [1, false]);
+});
+
+Deno.test("Expansion: is never stale without mirrors", async () => {
+  const e = await expand("${1:x} $2");
+  e.sync("foo ");
+  assertEquals([e.hasMirrors, e.isStale], [false, false]);
+});

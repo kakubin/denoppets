@@ -42,7 +42,7 @@ export const scenarios = (selection: string): Scenario[] => [
       },
       {
         keys: "foo",
-        expected: ["i", "  def foo|(arg)", "    ", "  end # name"],
+        expected: ["i", "  def foo|(arg)", "    ", "  end # foo"],
       },
       {
         keys: "<C-b>",
@@ -56,6 +56,77 @@ export const scenarios = (selection: string): Scenario[] => [
         keys: "<C-b><C-b>x",
         expected: ["i", "  def foo(arg)", "    x|", "  end # foo"],
       },
+    ],
+  },
+  {
+    name: "updates mirrors around the cursor while typing",
+    steps: [
+      { keys: "iset<C-e>", expected: ["s", "x = [x]; x"] },
+      { keys: "あ", expected: ["i", "あ = あ|; あ"] },
+      { keys: "b", expected: ["i", "あb = あb|; あb"] },
+      { keys: "<Left>c", expected: ["i", "あcb = あc|b; あcb"] },
+      { keys: "<BS><BS>", expected: ["i", "b = |b; b"] },
+    ],
+  },
+  {
+    name: "updates mirrors with multiple lines",
+    steps: [
+      {
+        keys: "idef<C-e>a",
+        expected: ["i", "def a|(arg)", "  ", "end # a"],
+      },
+      {
+        keys: "<CR>",
+        expected: ["i", "def a", "|(arg)", "  ", "end # a", ""],
+      },
+      {
+        keys: "b",
+        expected: ["i", "def a", "b|(arg)", "  ", "end # a", "b"],
+      },
+      {
+        keys: "<BS><BS>",
+        expected: ["i", "def a|(arg)", "  ", "end # a"],
+      },
+    ],
+  },
+  {
+    name: "updates mirrors in other lines during completion",
+    lines: ["", "foobar"],
+    steps: [
+      {
+        keys: "idef<C-e>foo<C-x><C-n>",
+        expected: ["i", "def foobar|(arg)", "  ", "end # foobar", "foobar"],
+      },
+      {
+        keys: "<C-p>",
+        expected: ["i", "def foo|(arg)", "  ", "end # foo", "foobar"],
+      },
+    ],
+  },
+  {
+    name: "waits for the end of completion to update mirrors before the cursor",
+    lines: ["", "foobar"],
+    steps: [
+      {
+        keys: "iset<C-e>foo",
+        expected: ["i", "foo = foo|; foo", "foobar"],
+      },
+      {
+        keys: "<C-x><C-n><C-n>",
+        expected: ["i", "foo = foobar|; foo", "foobar"],
+      },
+      {
+        keys: "<C-y>",
+        expected: ["i", "foobar = foobar|; foobar", "foobar"],
+      },
+    ],
+  },
+  {
+    name: "undoes the input and mirrors at once",
+    steps: [
+      { keys: "iset<C-e>", expected: ["s", "x = [x]; x"] },
+      { keys: "foo", expected: ["i", "foo = foo|; foo"] },
+      { keys: "<Esc>u", expected: ["n", "x = x; x"] },
     ],
   },
   {
@@ -102,7 +173,7 @@ export const scenarios = (selection: string): Scenario[] => [
     name: "does not jump from outside of the snippet",
     steps: [{
       keys: "idef<C-e>foo<Esc>Gohi<C-b>",
-      expected: ["i", "def foo(arg)", "  ", "end # name", "hi|"],
+      expected: ["i", "def foo(arg)", "  ", "end # foo", "hi|"],
     }],
   },
   {

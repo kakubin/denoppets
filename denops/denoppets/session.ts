@@ -19,6 +19,8 @@ export type Context = IndentOptions & {
   before: string;
   /** Text after the cursor in the current line */
   after: string;
+  /** Completion may be active even if its menu is not visible */
+  completing: boolean;
   /** Text cut by denoppets#cut_selection() and the indent of its first line */
   selection: { lines: string[]; indent: string } | null;
 };
@@ -37,6 +39,8 @@ export type Direction = 1 | -1;
 export class Session {
   /** Snippets can be expanded in a tabstop of another one, innermost last. */
   #frames: Frame[] = [];
+  /** Buffer whose input is watched, or 0 */
+  #watching = 0;
 
   constructor(private denops: Denops) {}
 
@@ -68,6 +72,7 @@ export class Session {
     };
     this.#frames.push(frame);
     await this.#apply(frame, context.before + context.after);
+    await this.#watch();
   }
 
   async jumpable(direction: Direction): Promise<boolean> {
@@ -84,7 +89,58 @@ export class Session {
     const frame = this.#frames[target.depth - 1];
     frame.expansion.moveTo(target.id);
     await this.#apply(frame, target.actual);
+    await this.#watch();
     return true;
+  }
+
+  /**
+   * Reflects the input to mirrors while typing.
+   *
+   * Only the innermost snippet is updated, because changes outside of it would
+   * break its tracking. The others are updated on the next jump.
+   */
+  async updateMirrors(): Promise<void> {
+    const frame = this.#frames.at(-1);
+    if (!frame) return;
+
+    const context = await this.context();
+    const actual = await this.#sync(frame, context);
+    const { expansion, firstLine } = frame;
+    if (actual === undefined || !expansion.isStale) return;
+
+    const cursor = actual.split("\n").slice(0, context.lnum - firstLine)
+      .reduce((sum, line) => sum + line.length + 1, context.before.length);
+    const { start, end } = expansion.range;
+    if (cursor < start || cursor > end) return;
+
+    const updated = expansion.preview();
+    const isShifted =
+      actual.slice(0, start) !== updated.text.slice(0, updated.range.start);
+    // Moving the text before the cursor would break the ongoing completion.
+    // CompleteDone calls this again.
+    if (context.completing && isShifted) return;
+
+    expansion.refresh();
+    await this.#replace(frame, actual);
+    if (isShifted) {
+      await this.denops.call(
+        "cursor",
+        toPosition(
+          expansion.text,
+          cursor - start + expansion.range.start,
+          firstLine,
+        ),
+      );
+    }
+  }
+
+  /** Watches the input only while it is needed. */
+  async #watch(): Promise<void> {
+    const frame = this.#frames.at(-1);
+    const watching = frame?.expansion.hasMirrors ? frame.bufnr : 0;
+    if (watching === this.#watching) return;
+    this.#watching = watching;
+    await this.denops.call("denoppets#_watch", watching);
   }
 
   /** Takes in the input and looks for a tabstop from the innermost snippet. */
@@ -128,15 +184,7 @@ export class Session {
     const { expansion, firstLine } = frame;
     const { text, range } = expansion;
 
-    if (text !== actual) {
-      await this.denops.call(
-        "denoppets#_replace",
-        firstLine,
-        firstLine + actual.split("\n").length - 1,
-        text.split("\n"),
-      );
-    }
-
+    await this.#replace(frame, actual);
     await this.denops.call(
       "denoppets#_move",
       toPosition(text, range.start, firstLine),
@@ -145,6 +193,20 @@ export class Session {
 
     // The snippet is finished at $0
     if (expansion.current === 0) this.#frames.pop();
+  }
+
+  /** Writes the expansion over `actual`. */
+  async #replace(
+    { expansion: { text }, firstLine }: Frame,
+    actual: string,
+  ): Promise<void> {
+    if (text === actual) return;
+    await this.denops.call(
+      "denoppets#_replace",
+      firstLine,
+      firstLine + actual.split("\n").length - 1,
+      text.split("\n"),
+    );
   }
 
   async #evaluate(expr: string): Promise<string> {
