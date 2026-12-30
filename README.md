@@ -59,6 +59,8 @@ The following syntax is supported:
 
 - Tabstops: `$1`, `${1:default}` (defaults can be nested) and `$0`
 - Mirrors: other occurrences of the same tabstop, updated as you type
+- Substitutions in UltiSnips: `${1/pattern/replacement/options}` and
+  `${VISUAL/pattern/replacement/options}`, except for the option `a`
 - Vim expressions: `` `strftime("%Y")` `` in snipMate and
   `` `!v strftime("%Y")` `` in UltiSnips
 - Selected text: `${VISUAL}` and `${VISUAL:default}`
@@ -67,8 +69,8 @@ To use `${VISUAL}`, select text in Visual mode, call
 `denoppets#cut_selection()`, and expand a snippet. Blockwise selections are not
 supported.
 
-Substitutions like `${1/pat/rep/}` are not supported yet.
+Substitutions in snipMate snippets are not supported yet.
 
-UltiSnips support is in progress. Snippets with Python or shell
-code, substitutions, choices, regular expression triggers, `context` or actions
-are not loaded yet. Other options such as `b` and `clearsnippets` are ignored.
+UltiSnips support is in progress. Snippets with Python or shell code, choices,
+regular expression triggers, `context` or actions are not loaded yet. Other
+options such as `b` and `clearsnippets` are ignored.

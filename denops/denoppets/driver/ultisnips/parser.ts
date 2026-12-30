@@ -1,3 +1,5 @@
+import { createTransform, transformationSyntax } from "./transformation.ts";
+
 export type Definition = {
   trigger: string;
   description: string | null;
@@ -89,12 +91,25 @@ const parseHead = (head: string): Head | undefined => {
   return rest ? { trigger: rest, description, options } : undefined;
 };
 
+/** Syntax that does not need further checks: escapes and Vim expressions */
+const supportedSyntax = /\\[{}\\$`]|`!v\s(?:\\`|[^`])*`/;
+const syntax = new RegExp(
+  `${supportedSyntax.source}|${transformationSyntax.source}`,
+  "g",
+);
+
 /**
- * Checks for regular expressions, transformations, choices, and code other than
- * Vim expressions.
+ * Checks for regular expression triggers, choices, transformations that cannot
+ * be converted, and code other than Vim expressions.
  */
 const isSupported = (options: string, value: string): boolean => {
   if (/[re]/.test(options)) return false;
-  const rest = value.replace(/\\[{}\\$`]|`!v\s(?:\\`|[^`])*`/g, "");
+  const rest = value.replace(
+    syntax,
+    (all, _id, _alternative, pattern, replacement, options) =>
+      pattern === undefined || createTransform(pattern, replacement, options)
+        ? ""
+        : all,
+  );
   return !/`|\$\{\d+[/|]|\$\{VISUAL(:[^}]*)?\//.test(rest);
 };

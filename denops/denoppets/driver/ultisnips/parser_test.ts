@@ -55,12 +55,12 @@ Deno.test("parse: leaves out what is not supported yet", () => {
       "`!p snip.rv = 1`",
       "`!v 1``!p 2`",
       "`!v 1",
-      "`!v 1`${1/a/b/}",
+      "`!v 1`${1/a/b/a}",
       "`date`",
-      "$1${1/a/b/}",
+      "$1${1/(?i)a/b/}",
       "${1|a,b|}",
-      "${VISUAL/a/b/}",
-      "${VISUAL:c/a/b/}",
+      "${1/a/b}",
+      "${VISUAL:c/a/b/a}",
     ]
   ) assertEquals(body(value), [], value);
   for (
@@ -70,6 +70,8 @@ Deno.test("parse: leaves out what is not supported yet", () => {
       "\\${1/a/b/}",
       "${VISUAL:a}/b",
       "${1:a/b}",
+      "$1${1/`(a)}/$1/g}",
+      "${VISUAL:c/a/b/}",
     ]
   ) {
     assertEquals(body(value), ["a"], value);

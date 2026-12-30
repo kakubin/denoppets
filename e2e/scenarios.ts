@@ -67,6 +67,15 @@ export const scenarios = (selection: string): Scenario[] => [
     ],
   },
   {
+    name: "converts mirrors while typing",
+    steps: [
+      { keys: "iacc<C-e>", expected: ["s", "setName([name]) // name"] },
+      { keys: "f", expected: ["i", "setF(f|) // f"] },
+      { keys: "oo", expected: ["i", "setFoo(foo|) // foo"] },
+      { keys: "<BS><BS><BS>", expected: ["i", "set(|)"] },
+    ],
+  },
+  {
     name: "updates mirrors around the cursor while typing",
     steps: [
       { keys: "iset<C-e>", expected: ["s", "x = [x]; x"] },
