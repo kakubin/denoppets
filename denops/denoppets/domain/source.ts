@@ -1,4 +1,4 @@
-import type { Finder, Loader } from "./model.ts";
+import type { Finder, Loader, Snippet } from "./model.ts";
 import { InternalSource } from "./internalSource.ts";
 
 export class Source {
@@ -17,13 +17,13 @@ export class Source {
     );
   }
 
-  snippetsFor(filetype: string) {
-    const defaults = this._internalSources.flatMap((source) =>
-      source.snippetsFor("_")
+  /** Accepts a compound filetype such as "javascript.jsx". */
+  snippetsFor(filetype: string): Snippet[] {
+    const filetypes = ["_", ...filetype.split(".")];
+    const snippets = filetypes.flatMap((ft) =>
+      this._internalSources.flatMap((source) => source.snippetsFor(ft))
     );
-    const snippets = this._internalSources.flatMap((source) =>
-      source.snippetsFor(filetype)
-    );
-    return [...defaults, ...snippets];
+    // Several filetypes may extend the same one
+    return [...new Set(snippets)];
   }
 }
