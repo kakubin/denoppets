@@ -85,6 +85,9 @@ export class Session {
         globals: snippet.globals ?? [],
         visual: { mode: selection?.mode ?? "", text: selected ?? "" },
         indent: prefix.match(/^\s*/)![0],
+        match: snippet.pattern === undefined
+          ? null
+          : { pattern: snippet.pattern, text: context.before },
         options: {
           expandtab: context.expandtab,
           shiftwidth: context.shiftwidth,

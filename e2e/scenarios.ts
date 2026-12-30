@@ -103,6 +103,15 @@ export const scenarios = (selection: string): Scenario[] => [
     steps: [{ keys: "ipyerror<C-e>", expected: ["i", "ab2|"] }],
   },
   {
+    name: "expands regular expression triggers",
+    steps: [
+      { keys: "ix = foo.twice<C-e>", expected: ["i", "x = foo * 2|"] },
+      { keys: "px<C-e>", expected: ["i", "x = foo * 2 pixels|"] },
+      { keys: "li<C-e>", expected: ["i", "x = foo * 2 pixelsli|"] },
+      { keys: "<CR>li<C-e>", expected: ["i", "x = foo * 2 pixelsli", "- |"] },
+    ],
+  },
+  {
     name: "converts mirrors while typing",
     steps: [
       { keys: "iacc<C-e>", expected: ["s", "setName([name]) // name"] },

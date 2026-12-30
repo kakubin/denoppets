@@ -3,6 +3,7 @@ import { transformationSyntax, ultisnipsCode } from "../body.ts";
 
 export type Definition = {
   trigger: string;
+  pattern?: string;
   position: TriggerPosition;
   description: string | null;
   value: string;
@@ -18,7 +19,8 @@ type Head = Pick<Definition, "trigger" | "description"> & { options: string };
  *
  * Snippets that cannot be expanded correctly yet are left out, so that they
  * do not hide another snippet with the same trigger.
- * Python code and transformations need a runtime, so they are up to the caller.
+ * Python code, transformations and regular expression triggers need a runtime,
+ * so they are up to the caller.
  */
 export const parse = (
   contents: string,
@@ -65,7 +67,9 @@ export const parse = (
           const { trigger, description, options } = head;
           const position = toPosition(options);
           definitions.push({
-            trigger,
+            ...options.includes("r")
+              ? { trigger: "", pattern: trigger }
+              : { trigger },
             position,
             description,
             value,
@@ -110,6 +114,7 @@ const parseHead = (head: string): Head | undefined => {
 
 const toPosition = (options: string): TriggerPosition => {
   if (options.includes("b")) return "lineStart";
+  if (options.includes("r")) return "anywhere";
   if (options.includes("w")) return "word";
   return options.includes("i") ? "anywhere" : "space";
 };
@@ -121,15 +126,15 @@ const syntax = new RegExp(
 );
 
 /**
- * Checks for regular expression triggers, choices, and code in unsupported
- * languages. Transformations are left to Python, too.
+ * Checks for custom contexts, choices, and code in unsupported languages.
+ * Transformations and regular expression triggers are left to Python, too.
  */
 const isSupported = (
   options: string,
   value: string,
   python: boolean,
 ): boolean => {
-  if (/[re]/.test(options)) return false;
+  if (options.includes("e") || (options.includes("r") && !python)) return false;
   const rest = value.replace(
     syntax,
     (all) => python || !/^`!p|^\$/.test(all) ? "" : all,

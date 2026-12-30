@@ -1,5 +1,8 @@
 export type Snippet = {
+  /** Empty if the snippet has `pattern` */
   trigger: string;
+  /** Regular expression of Python used instead of `trigger` */
+  pattern?: string;
   /** Where the trigger is expanded. The default is "word". */
   position?: TriggerPosition;
   description: string | null;
