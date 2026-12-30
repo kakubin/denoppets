@@ -20,7 +20,13 @@ const find = async (files: string[], filetype: string): Promise<string[]> => {
 };
 
 Deno.test("generatePattern: matches the files of the filetype", async () => {
-  const files = ["c.snippets", "c/a.snippet", "c/a.snippets", "c_a.snippets"];
+  const files = [
+    "c.snippets",
+    "c/a.snippet",
+    "c/a.snippets",
+    "c/a/b.snippet",
+    "c_a.snippets",
+  ];
   assertEquals(await find(files, "c"), files);
 });
 

@@ -8,6 +8,7 @@ export const generatePattern = (ft: string): string[] => {
     `snippets/${ft}_*.snippets`,
     `snippets/${ft}/*.snippets`,
     `snippets/${ft}/*.snippet`,
+    `snippets/${ft}/*/*.snippet`,
   ];
 };
 
