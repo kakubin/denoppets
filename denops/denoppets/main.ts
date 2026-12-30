@@ -70,6 +70,4 @@ export async function main(denops: Denops) {
       `call denops#notify('${denops.name}', 'entry', [&filetype])`,
     );
   });
-
-  await denops.call("denoppets#_map");
 }

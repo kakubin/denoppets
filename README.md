@@ -23,18 +23,27 @@ call ddc#enable()
 
 call denoppets#enable()
 
-call denoppets#register_key_map({
-      \ 'expand': '<C-e>',
-      \ 'forward': '<C-b>',
-      \ 'backward': '<C-z>',
-      \ })
+inoremap <C-e> <Cmd>call denoppets#expand_snippet()<CR>
+inoremap <C-b> <Cmd>call denoppets#jump_forwards()<CR>
+snoremap <C-b> <Cmd>call denoppets#jump_forwards()<CR>
+inoremap <C-z> <Cmd>call denoppets#jump_backwards()<CR>
+snoremap <C-z> <Cmd>call denoppets#jump_backwards()<CR>
 ```
 
 ## Usage
 
-Type a trigger and press the `expand` key. Then use the `forward` and
-`backward` keys to move between tabstops. When there is nothing to expand or
-jump to, each key keeps its original behavior.
+denoppets does not define any key mappings. Map the functions below to the keys
+you like, as in the example above.
+
+| Function | Description |
+| --- | --- |
+| `denoppets#expand_snippet()` | Expands the trigger before the cursor |
+| `denoppets#jump_forwards()` | Moves to the next tabstop |
+| `denoppets#jump_backwards()` | Moves to the previous tabstop |
+
+They return whether they did something. `denoppets#can_expand_snippet()`,
+`denoppets#can_jump_forwards()` and `denoppets#can_jump_backwards()` only check
+whether it is possible.
 
 The following snipMate syntax is supported:
 
