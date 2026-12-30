@@ -60,3 +60,12 @@ Deno.test("parseUltisnipsBody: braces in defaults", () => {
   // snipMate does not have such rules
   assertEquals(parseSnipmateBody("${1:{a}\\{"), [tabstop("{a"), text("\\{")]);
 });
+
+Deno.test("parseUltisnipsBody: Vim expressions", () => {
+  const expr = (expr: string) => ({ type: "eval" as const, expr });
+  assertEquals(parseUltisnipsBody("${1:`!v F('$1}')`} `!v '\\`\\.'`"), [
+    { type: "tabstop", id: 1, children: [expr("F('$1}')")] },
+    text(" "),
+    expr("'`\\.'"),
+  ]);
+});

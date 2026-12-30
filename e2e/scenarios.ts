@@ -63,6 +63,7 @@ export const scenarios = (selection: string): Scenario[] => [
     steps: [
       { keys: "iset2<C-e>", expected: ["s", "[{}] = {}"] },
       { keys: "a<C-b>", expected: ["i", "a = a|"] },
+      { keys: "<CR>expr2<C-e>", expected: ["i", "a = a", "X`3|"] },
     ],
   },
   {
