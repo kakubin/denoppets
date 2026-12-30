@@ -1,6 +1,5 @@
 import type { TriggerPosition } from "../../domain/model.ts";
-import { ultisnipsCode } from "../body.ts";
-import { createTransform, transformationSyntax } from "./transformation.ts";
+import { transformationSyntax, ultisnipsCode } from "../body.ts";
 
 export type Definition = {
   trigger: string;
@@ -19,7 +18,7 @@ type Head = Pick<Definition, "trigger" | "description"> & { options: string };
  *
  * Snippets that cannot be expanded correctly yet are left out, so that they
  * do not hide another snippet with the same trigger.
- * Python code needs a runtime, so it is up to the caller.
+ * Python code and transformations need a runtime, so they are up to the caller.
  */
 export const parse = (
   contents: string,
@@ -122,8 +121,8 @@ const syntax = new RegExp(
 );
 
 /**
- * Checks for regular expression triggers, choices, transformations that cannot
- * be converted, and code in unsupported languages.
+ * Checks for regular expression triggers, choices, and code in unsupported
+ * languages. Transformations are left to Python, too.
  */
 const isSupported = (
   options: string,
@@ -133,12 +132,7 @@ const isSupported = (
   if (/[re]/.test(options)) return false;
   const rest = value.replace(
     syntax,
-    (all, language, _code, _id, _default, pattern, replacement, options) => {
-      const isValid = pattern === undefined
-        ? language !== "p" || python
-        : createTransform(pattern, replacement, options);
-      return isValid ? "" : all;
-    },
+    (all) => python || !/^`!p|^\$/.test(all) ? "" : all,
   );
   return !/`|\$\{\d+[/|]|\$\{VISUAL(:[^}]*)?\//.test(rest);
 };

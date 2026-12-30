@@ -13,6 +13,7 @@ import warnings
 from collections import namedtuple
 
 import vim
+from denoppets_transformation import transform
 
 VisualContent = namedtuple("VisualContent", ["mode", "text"])
 
@@ -38,7 +39,7 @@ def _evaluate(request):
     is_new = request["id"] not in _scopes
     scope = _scopes.setdefault(
         request["id"],
-        {"re": re, "os": os, "vim": vim, "string": string, "random": random},
+        {"re": re, "os": os, "vim": vim, "string": string, "random": random, "_transform": transform},
     )
     path = vim.eval('expand("%")') or ""
     scope.update(path=path, fn=os.path.basename(path), context=None)

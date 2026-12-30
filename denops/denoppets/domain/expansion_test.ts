@@ -131,20 +131,6 @@ Deno.test("Expansion: is never stale without mirrors", async () => {
   assertEquals([e.hasMirrors, e.isStale], [false, false]);
 });
 
-Deno.test("Expansion: converts mirrors", async () => {
-  const e = new Expansion(
-    await resolve(
-      parseUltisnipsBody("${1/./\\u$0/} ${1:foo ${2:bar}}${1/.+/!/}${3/^/?/}"),
-      () => Promise.resolve(""),
-    ),
-  );
-  assertEquals([e.text, e.hasMirrors], ["Foo bar foo bar!?", true]);
-  assertEquals([e.current, selected(e)], [1, "foo bar"]);
-  assertEquals(e.sync("Foo bar !?"), true);
-  e.refresh();
-  assertEquals([e.text, e.range], [" ?", { start: 1, end: 1 }]);
-});
-
 Deno.test("Expansion: has values of Python code", async () => {
   const body = "${1:a}`!p x`${2:`!p y`} $1";
   const nodes = await resolve(

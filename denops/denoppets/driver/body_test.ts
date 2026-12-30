@@ -77,3 +77,20 @@ Deno.test("parseUltisnipsBody: Python code", () => {
     { type: "python", code: "\n  b\n  c" },
   ]);
 });
+
+Deno.test("parseUltisnipsBody: transformations", () => {
+  assertEquals(
+    parseUltisnipsBody('${1/"\\w\\/}/\\u$0/g}${VISUAL:x\\/y/a/b/}'),
+    [
+      {
+        type: "python",
+        code: 'snip.rv = _transform(t[1], "\\"\\\\w\\\\/}", "\\\\u$0", "g")',
+      },
+      {
+        type: "visual",
+        children: [text("x/y")],
+        transformation: ["a", "b", ""],
+      },
+    ],
+  );
+});

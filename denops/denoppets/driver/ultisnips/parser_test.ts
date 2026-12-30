@@ -62,12 +62,12 @@ Deno.test("parse: leaves out what is not supported yet", () => {
       "`!p snip.rv = 1`",
       "`!v 1``!p 2`",
       "`!v 1",
-      "`!v 1`${1/a/b/a}",
+      "`!v 1`${1/a/b/}",
       "`date`",
-      "$1${1/(?i)a/b/}",
+      "$1${1/a/b/}",
       "${1|a,b|}",
       "${1/a/b}",
-      "${VISUAL:c/a/b/a}",
+      "${VISUAL:c/a/b/}",
     ]
   ) assertEquals(body(value), [], value);
   for (
@@ -77,8 +77,6 @@ Deno.test("parse: leaves out what is not supported yet", () => {
       "\\${1/a/b/}",
       "${VISUAL:a}/b",
       "${1:a/b}",
-      "$1${1/`(a)}/$1/g}",
-      "${VISUAL:c/a/b/}",
     ]
   ) {
     assertEquals(body(value), ["a"], value);
@@ -136,4 +134,12 @@ endglobal`;
     definitions.map(({ trigger, globals }) => [trigger, globals]),
     [["a", ["a = 1", "b = 2"]], ["b", undefined]],
   );
+});
+
+Deno.test("parse: loads transformations if there is a runtime", () => {
+  for (const value of ["$1${1/`(a)}/$1/g}", "${VISUAL:c/a/b/}"]) {
+    const contents = `snippet a\n${value}\nendsnippet`;
+    assertEquals(parse(contents).definitions, []);
+    assertEquals(parse(contents, { python: true }).definitions.length, 1);
+  }
 });
