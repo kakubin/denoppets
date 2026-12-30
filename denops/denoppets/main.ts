@@ -2,6 +2,7 @@ import { autocmd, Denops, ensure, is } from "./deps.ts";
 import { Denoppets } from "./denoppets.ts";
 import { dropShadowed, findByTrigger } from "./domain/trigger.ts";
 import { EditorRuntime } from "./driver/editorPython.ts";
+import { resolvePatterns } from "./python.ts";
 import { Session } from "./session.ts";
 
 export async function main(denops: Denops) {
@@ -29,7 +30,12 @@ export async function main(denops: Denops) {
 
   const findExpandable = async () => {
     const context = await session.context();
-    const snippet = findByTrigger(await currentSnippets(), context.before);
+    const snippets = await resolvePatterns(
+      await currentSnippets(),
+      context.before,
+      runtime,
+    );
+    const snippet = findByTrigger(snippets, context.before);
     return snippet && { snippet, context };
   };
 

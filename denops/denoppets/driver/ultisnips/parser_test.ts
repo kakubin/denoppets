@@ -143,3 +143,17 @@ Deno.test("parse: loads transformations if there is a runtime", () => {
     assertEquals(parse(contents, { python: true }).definitions.length, 1);
   }
 });
+
+Deno.test("parse: loads regular expression triggers if there is a runtime", () => {
+  const contents = `snippet "a+" "b" r
+endsnippet
+snippet /(a)|b/ "c" br
+endsnippet`;
+  assertEquals(parse(contents).definitions, []);
+  assertEquals(
+    parse(contents, { python: true }).definitions.map((
+      { trigger, pattern, position },
+    ) => [trigger, pattern, position]),
+    [["", "a+", "anywhere"], ["", "(a)|b", "lineStart"]],
+  );
+});

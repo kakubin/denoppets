@@ -61,6 +61,7 @@ The following syntax is supported:
 - Mirrors: other occurrences of the same tabstop, updated as you type
 - Substitutions in UltiSnips: `${1/pattern/replacement/options}` and
   `${VISUAL/pattern/replacement/options}`
+- Regular expression triggers in UltiSnips (option `r`)
 - Vim expressions: `` `strftime("%Y")` `` in snipMate and
   `` `!v strftime("%Y")` `` in UltiSnips
 - Python code in UltiSnips: `` `!p snip.rv = t[1].upper()` `` and `global !p`
@@ -72,14 +73,14 @@ supported.
 
 Substitutions in snipMate snippets are not supported yet.
 
-UltiSnips support is in progress. Snippets with shell code, choices, regular
-expression triggers, `context` or actions are not loaded yet. The options `b`,
-`i` and `w` are supported. Other options and `clearsnippets` are ignored.
+UltiSnips support is in progress. Snippets with shell code, choices,
+`context` or actions are not loaded yet. The options `b`, `i`, `r` and `w` are
+supported. Other options and `clearsnippets` are ignored.
 
 ### Python code
 
-Python code in snippets runs in the editor, and so do substitutions, because
-they use the regular expressions of Python. They need Vim with `+python3`, or
-Neovim with [pynvim](https://github.com/neovim/pynvim). Check it with
-`:echo has("python3")`. Without it, snippets with Python code or substitutions
-are not loaded.
+Python code in snippets runs in the editor, and so do substitutions and regular
+expression triggers, because they use the regular expressions of Python. They
+need Vim with `+python3`, or Neovim with
+[pynvim](https://github.com/neovim/pynvim). Check it with
+`:echo has("python3")`. Without it, these snippets are not loaded.

@@ -21,6 +21,7 @@ export const findByTrigger = (
 export const dropShadowed = (snippets: Snippet[]): Snippet[] => {
   const preferred = new Map<string, Snippet>();
   for (const snippet of snippets) {
+    if (!snippet.trigger) continue;
     const current = preferred.get(snippet.trigger);
     if (!current || isPreferred(snippet, current)) {
       preferred.set(snippet.trigger, snippet);

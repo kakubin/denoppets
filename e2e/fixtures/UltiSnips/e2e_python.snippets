@@ -32,3 +32,15 @@ endsnippet
 snippet pyerror
 a`!p snip.rv = undefined`b`!p snip.rv = vim.eval("1 + 1")`
 endsnippet
+
+snippet "(\w+)\.twice" "regular expression" r
+`!p snip.rv = match.group(1)` * 2$1
+endsnippet
+
+snippet "(?<=\d)px" "lookbehind" r
+ pixels
+endsnippet
+
+snippet "li(st)?" "beginning of the line" br
+- $1
+endsnippet

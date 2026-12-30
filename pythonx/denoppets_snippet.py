@@ -21,26 +21,63 @@ VisualContent = namedtuple("VisualContent", ["mode", "text"])
 _scopes = {}
 
 
-def evaluate(request):
-    """Evaluates the code blocks of a snippet once.
+def _with_json(function):
+    """Makes a function take and return JSON. See python.ts for the types."""
 
-    Takes and returns JSON. See PythonRequest and PythonResult in python.ts.
-    """
     # Vim takes warnings as errors, for example the one for "\\w" in snippets
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        return json.dumps(_evaluate(json.loads(request)))
+    def wrapper(request):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return json.dumps(function(json.loads(request)))
+
+    return wrapper
 
 
-def _evaluate(request):
+def _describe(error):
+    # More than one line would stop the editor with a prompt
+    return traceback.format_exception_only(type(error), error)[-1].strip()
+
+
+def _match(pattern, text):
+    """Finds a match at the end of the text."""
+    for found in re.finditer(pattern, text):
+        if found.end() == len(text):
+            return found
+
+
+@_with_json
+def match(request):
+    """Returns the text that each pattern matches."""
+    matches = []
+    error = None
+    for pattern in request["patterns"]:
+        found = None
+        try:
+            found = _match(pattern, request["text"])
+        except re.error as e:
+            error = error or f"{_describe(e)}: {pattern}"
+        matches.append(found and found[0])
+    return {"matches": matches, "error": error}
+
+
+@_with_json
+def evaluate(request):
+    """Evaluates the code blocks of a snippet once."""
     for key in set(_scopes) - set(request["live"]):
         del _scopes[key]
 
     is_new = request["id"] not in _scopes
-    scope = _scopes.setdefault(
-        request["id"],
-        {"re": re, "os": os, "vim": vim, "string": string, "random": random, "_transform": transform},
-    )
+    if is_new:
+        _scopes[request["id"]] = {
+            "re": re,
+            "os": os,
+            "vim": vim,
+            "string": string,
+            "random": random,
+            "match": request["match"] and _match(**request["match"]),
+            "_transform": transform,
+        }
+    scope = _scopes[request["id"]]
     path = vim.eval('expand("%")') or ""
     scope.update(path=path, fn=os.path.basename(path), context=None)
     scope["t"] = Tabstops(request["tabstops"])
@@ -59,8 +96,7 @@ def _evaluate(request):
             values.append(str(snip.rv if snip._changed else scope["res"]))
         except Exception as e:
             values.append(current)
-            # More than one line would stop the editor with a prompt
-            error = error or traceback.format_exception_only(type(e), e)[-1].strip()
+            error = error or _describe(e)
     return {"values": values, "error": error}
 
 

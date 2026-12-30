@@ -50,7 +50,8 @@ Deno.test("dropShadowed: leaves the snippet to be expanded", () => {
   const low = { ...snippet("a"), priority: -50 };
   const high = snippet("a");
   const other = snippet("b");
-  assertEquals(dropShadowed([low, other, high]), [high, other]);
+  const pattern: Snippet = { ...snippet(""), pattern: "c+" };
+  assertEquals(dropShadowed([low, other, high, pattern]), [high, other]);
 });
 
 Deno.test("findByTrigger: respects the position", () => {
