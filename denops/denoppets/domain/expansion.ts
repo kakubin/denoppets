@@ -22,6 +22,8 @@ export class Expansion {
   #current: number;
   #text: string;
   #range: Range;
+  #hasMirrors = false;
+  #stale = false;
 
   /** `prefix` and `suffix` are the text around the snippet in its lines. */
   constructor(nodes: ResolvedNode[], prefix = "", suffix = "") {
@@ -52,6 +54,15 @@ export class Expansion {
     return this.#current;
   }
 
+  get hasMirrors(): boolean {
+    return this.#hasMirrors;
+  }
+
+  /** Whether `text` has mirrors that do not reflect the input yet. */
+  get isStale(): boolean {
+    return this.#stale;
+  }
+
   /** Range of the current tabstop in `text`. */
   get range(): Range {
     return this.#range;
@@ -79,9 +90,10 @@ export class Expansion {
       this.#inputs.has(this.#current) || !new RegExp(`^${value}$`).test(input)
     ) {
       this.#inputs.set(this.#current, input);
+      this.#stale = this.#hasMirrors;
     }
-    // Mirrors are not updated until the next move, because `text` has to match
-    // the buffer
+    // Mirrors are not updated until the next move or refresh, because `text`
+    // has to match the buffer
     this.#text = actual;
     this.#range = { start, end: start + input.length };
     return true;
@@ -96,15 +108,26 @@ export class Expansion {
       : ids.findLast((id) => order(id) < current);
   }
 
-  /** Moves to a tabstop and updates `text`, which reflects inputs to mirrors. */
-  moveTo(id: number) {
+  /** Returns the text and range after moving to a tabstop. */
+  preview(id = this.#current): { text: string; range: Range } {
     const { text, stops } = this.#render();
     const range = stops.get(id);
     if (!range) throw new Error(`No such tabstop: ${id}`);
+    return { text, range };
+  }
 
+  /** Moves to a tabstop and updates `text`, which reflects inputs to mirrors. */
+  moveTo(id: number) {
+    const { text, range } = this.preview(id);
     this.#current = id;
     this.#text = text;
     this.#range = range;
+    this.#stale = false;
+  }
+
+  /** Updates `text` to reflect the input to mirrors. */
+  refresh() {
+    this.moveTo(this.#current);
   }
 
   /** The first tabstop with a default is the definition; others mirror it. */
@@ -112,6 +135,7 @@ export class Expansion {
     for (const node of nodes) {
       if (node.type !== "tabstop") continue;
       const known = this.#definitions.get(node.id);
+      if (known) this.#hasMirrors = true;
       if (!known || (!known.children.length && node.children.length)) {
         this.#definitions.set(node.id, node);
       }
