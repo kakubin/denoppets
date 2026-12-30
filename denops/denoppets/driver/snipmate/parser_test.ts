@@ -8,11 +8,18 @@ Deno.test("parse", () => {
     trigger: "obj",
     description: null,
     value:
-      "\tfunction object(o) {\t\tfunction F() {}\t\tF.prototype = o;\t\treturn new F();\t}",
+      "function object(o) {\n\tfunction F() {}\n\tF.prototype = o;\n\treturn new F();\n}",
   };
   assertEquals(parse(body), {
     extensions: [],
     definitions: [expected],
     priority: 0,
   });
+});
+
+Deno.test("parse keeps blank lines only inside the body", () => {
+  const { definitions } = parse(
+    "snippet a\n\tfoo\n\n\tbar\n\n# comment\nsnippet b\n\tbaz\n",
+  );
+  assertEquals(definitions.map(({ value }) => value), ["foo\n\nbar", "baz"]);
 });

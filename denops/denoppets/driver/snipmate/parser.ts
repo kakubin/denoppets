@@ -31,8 +31,15 @@ export const parse = (fileContents: string): FileProps => {
       const snipProps = parseHead(line);
       definitions.push({ ...snipProps, value: "" });
     } else if (definitions.length > 0) {
-      definitions[definitions.length - 1].value += line;
+      // The leading tab only marks the line as part of the body
+      definitions[definitions.length - 1].value += line.replace(/^\t/, "") +
+        "\n";
     }
+  }
+
+  for (const definition of definitions) {
+    // Drop blank lines separating this definition from the next one
+    definition.value = definition.value.replace(/\n+$/, "");
   }
 
   return { definitions, extensions, priority: 0 };
