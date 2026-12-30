@@ -19,7 +19,8 @@ export type Context = IndentOptions & {
   before: string;
   /** Text after the cursor in the current line */
   after: string;
-  pumvisible: boolean;
+  /** Completion may be active even if its menu is not visible */
+  completing: boolean;
   /** Text cut by denoppets#cut_selection() and the indent of its first line */
   selection: { lines: string[]; indent: string } | null;
 };
@@ -117,7 +118,7 @@ export class Session {
       actual.slice(0, start) !== updated.text.slice(0, updated.range.start);
     // Moving the text before the cursor would break the ongoing completion.
     // CompleteDone calls this again.
-    if (context.pumvisible && isShifted) return;
+    if (context.completing && isShifted) return;
 
     expansion.refresh();
     await this.#replace(frame, actual);

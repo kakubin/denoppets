@@ -88,7 +88,7 @@ function! denoppets#_context() abort
         \ 'expandtab': &expandtab ? v:true : v:false,
         \ 'shiftwidth': shiftwidth(),
         \ 'selection': s:selection,
-        \ 'pumvisible': pumvisible() ? v:true : v:false,
+        \ 'completing': complete_info(['mode']).mode !=# '' ? v:true : v:false,
         \ }
 endfunction
 
