@@ -1,24 +1,65 @@
-import { autocmd, Denops, ensure, execute, is } from "./deps.ts";
+import { autocmd, Denops, ensure, is } from "./deps.ts";
 import { Denoppets } from "./denoppets.ts";
+import { findByTrigger } from "./domain/trigger.ts";
+import { Session } from "./session.ts";
 
 export async function main(denops: Denops) {
   const unknown_rtp = await denops.eval("&rtp");
   const rtp = ensure(unknown_rtp, is.String);
   const denoppets = new Denoppets(rtp.split(","));
+  const session = new Session(denops);
+
+  const load = async (ftEval: string) => {
+    const filetypes = ["_", ...ftEval.split(".")];
+    await Promise.all(filetypes.map((filetype) => denoppets.entry(filetype)));
+  };
+
+  const currentSnippets = async () => {
+    const filetype = ensure(await denops.eval("&filetype"), is.String);
+    await load(filetype);
+    return denoppets.currentSnippets(filetype);
+  };
+
+  const findExpandable = async () => {
+    const context = await session.context();
+    const snippet = findByTrigger(await currentSnippets(), context.before);
+    return snippet && { snippet, context };
+  };
 
   denops.dispatcher = {
     async entry(arg1: unknown) {
-      const ftEval = ensure(arg1, is.String);
-      const filetypes = ftEval.split(".");
-      await Promise.all(
-        filetypes.map((filetype) => denoppets.entry(filetype)),
-      );
+      await load(ensure(arg1, is.String));
     },
 
     async snippetsInCurrentScope(): Promise<unknown> {
-      const filetype = ensure(await denops.eval("&filetype"), is.String);
-      const snippets = denoppets.currentSnippets(filetype);
-      return snippets;
+      return await currentSnippets();
+    },
+
+    async canExpandSnippet(): Promise<boolean> {
+      return await findExpandable() !== undefined;
+    },
+
+    async expandSnippet(): Promise<boolean> {
+      const found = await findExpandable();
+      if (!found) return false;
+      await session.expand(found.snippet, found.context);
+      return true;
+    },
+
+    async canJumpForwards(): Promise<boolean> {
+      return await session.jumpable(1);
+    },
+
+    async canJumpBackwards(): Promise<boolean> {
+      return await session.jumpable(-1);
+    },
+
+    async jumpForwards(): Promise<boolean> {
+      return await session.jump(1);
+    },
+
+    async jumpBackwards(): Promise<boolean> {
+      return await session.jump(-1);
     },
   };
 
@@ -30,11 +71,5 @@ export async function main(denops: Denops) {
     );
   });
 
-  await execute(
-    denops,
-    `
-    inoremap <expr><silent> g:denoppets#key_map.expand call denops#notify('${denops.name}', 'expand')
-    snoremap <expr><silent> g:denoppets#key_map.expand call denops#notify('${denops.name}', 'expand')
-    `,
-  );
+  await denops.call("denoppets#_map");
 }
