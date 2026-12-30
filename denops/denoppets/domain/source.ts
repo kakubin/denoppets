@@ -11,8 +11,10 @@ export class Source {
     this.entry("_");
   }
 
-  entry(filetype: string) {
-    this._internalSources.forEach((source) => source.entry(filetype));
+  async entry(filetype: string) {
+    await Promise.all(
+      this._internalSources.map((source) => source.entry(filetype)),
+    );
   }
 
   snippetsFor(filetype: string) {

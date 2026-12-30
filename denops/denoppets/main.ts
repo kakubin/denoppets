@@ -7,12 +7,12 @@ export async function main(denops: Denops) {
   const denoppets = new Denoppets(rtp.split(","));
 
   denops.dispatcher = {
-    entry(arg1: unknown) {
+    async entry(arg1: unknown) {
       const ftEval = ensure(arg1, is.String);
       const filetypes = ftEval.split(".");
-      filetypes.forEach((filetype) => {
-        denoppets.entry(filetype);
-      });
+      await Promise.all(
+        filetypes.map((filetype) => denoppets.entry(filetype)),
+      );
     },
 
     async snippetsInCurrentScope(): Promise<unknown> {
