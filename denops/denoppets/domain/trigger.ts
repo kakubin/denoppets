@@ -1,4 +1,4 @@
-import type { Snippet } from "./model.ts";
+import type { Snippet, TriggerPosition } from "./model.ts";
 
 /**
  * Finds the snippet whose trigger is right before the cursor.
@@ -11,13 +11,13 @@ export const findByTrigger = (
 ): Snippet | undefined => {
   let found: Snippet | undefined;
   for (const snippet of snippets) {
-    if (!matches(snippet.trigger, textBeforeCursor)) continue;
+    if (!matches(snippet, textBeforeCursor)) continue;
     if (!found || isPreferred(snippet, found)) found = snippet;
   }
   return found;
 };
 
-/** Leaves only the snippet to be expanded for each trigger. */
+/** Leaves only the preferred snippet for each trigger. */
 export const dropShadowed = (snippets: Snippet[]): Snippet[] => {
   const preferred = new Map<string, Snippet>();
   for (const snippet of snippets) {
@@ -29,11 +29,20 @@ export const dropShadowed = (snippets: Snippet[]): Snippet[] => {
   return [...preferred.values()];
 };
 
-const matches = (trigger: string, text: string): boolean => {
-  if (!trigger || !text.endsWith(trigger)) return false;
+const matches = ({ trigger, position }: Snippet, text: string): boolean =>
+  trigger !== "" && text.endsWith(trigger) &&
+  isAllowed[position ?? "word"](text.slice(0, -trigger.length), trigger);
+
+const isAllowed: Record<
+  TriggerPosition,
+  (before: string, trigger: string) => boolean
+> = {
+  lineStart: (before) => /^\s*$/.test(before),
+  space: (before) => /(^|\s)$/.test(before),
   // Do not match in the middle of a word, such as "def" in "undef"
-  const rest = text.slice(0, -trigger.length);
-  return !(/^[\p{L}\p{N}_]/u.test(trigger) && /[\p{L}\p{N}_]$/u.test(rest));
+  word: (before, trigger) =>
+    !(/^[\p{L}\p{N}_]/u.test(trigger) && /[\p{L}\p{N}_]$/u.test(before)),
+  anywhere: () => true,
 };
 
 const isPreferred = (a: Snippet, b: Snippet): boolean => {

@@ -26,11 +26,18 @@ endsnippet`;
     definitions: [
       {
         trigger: "a",
+        position: "lineStart",
         description: "A",
         value: "\tfoo\n\n# not a comment",
         priority: 0,
       },
-      { trigger: "b", description: null, value: "", priority: -50 },
+      {
+        trigger: "b",
+        position: "space",
+        description: null,
+        value: "",
+        priority: -50,
+      },
     ],
   });
   assertEquals(parse(contents.replaceAll("\n", "\r\n")), parse(contents));
@@ -97,4 +104,13 @@ endsnippet`),
 
 Deno.test("parse: ignores a snippet without its end", () => {
   assertEquals(triggers("snippet a\nendsnippet\nsnippet b\nfoo"), ["a"]);
+});
+
+Deno.test("parse: reads where the trigger is expanded", () => {
+  const position = (options: string) =>
+    parse(`snippet a "b" ${options}\nendsnippet`).definitions[0].position;
+  assertEquals(position(""), "space");
+  assertEquals(position("i"), "anywhere");
+  assertEquals(position("wi"), "word");
+  assertEquals(position("bi"), "lineStart");
 });

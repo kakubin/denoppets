@@ -67,6 +67,14 @@ export const scenarios = (selection: string): Scenario[] => [
     ],
   },
   {
+    name: "chooses a snippet allowed at the position",
+    steps: [
+      { keys: "ipos<C-e>", expected: ["i", "UltiSnips|"] },
+      { keys: " pos<C-e>", expected: ["i", "UltiSnips snipMate|"] },
+      { keys: "in<C-e>", expected: ["i", "UltiSnips snipMate!|"] },
+    ],
+  },
+  {
     name: "converts mirrors while typing",
     steps: [
       { keys: "iacc<C-e>", expected: ["s", "setName([name]) // name"] },
