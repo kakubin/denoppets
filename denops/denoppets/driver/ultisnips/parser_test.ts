@@ -65,7 +65,7 @@ Deno.test("parse: leaves out what is not supported yet", () => {
       "`!v 1`${1/a/b/}",
       "`date`",
       "$1${1/a/b/}",
-      "${1|a,b|}",
+      "${0|a,b|}",
       "${1/a/b}",
       "${VISUAL:c/a/b/}",
     ]
@@ -77,6 +77,7 @@ Deno.test("parse: leaves out what is not supported yet", () => {
       "\\${1/a/b/}",
       "${VISUAL:a}/b",
       "${1:a/b}",
+      "${1|a,b|}",
     ]
   ) {
     assertEquals(body(value), ["a"], value);

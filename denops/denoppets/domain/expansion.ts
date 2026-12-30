@@ -19,6 +19,8 @@ export class Expansion {
   #nodes: ResolvedNode[];
   #definitions = new Map<number, Tabstop>();
   #inputs = new Map<number, string>();
+  /** Tabstops where nothing has been chosen yet */
+  #choices = new Map<number, string[]>();
   #current: number;
   #text: string;
   #range: Range;
@@ -55,7 +57,7 @@ export class Expansion {
     return this.#current;
   }
 
-  /** Whether some text depends on the input. */
+  /** Whether some text depends on the input, including that of choices. */
   get hasMirrors(): boolean {
     return this.#hasMirrors;
   }
@@ -91,7 +93,7 @@ export class Expansion {
     if (
       this.#inputs.has(this.#current) || !new RegExp(`^${value}$`).test(input)
     ) {
-      this.#inputs.set(this.#current, input);
+      this.#inputs.set(this.#current, this.#choose(input));
       this.#stale = this.#hasMirrors;
     }
     // Mirrors are not updated until the next move or refresh, because `text`
@@ -99,6 +101,22 @@ export class Expansion {
     this.#text = actual;
     this.#range = { start, end: start + input.length };
     return true;
+  }
+
+  /** Turns the number of a choice into its value. */
+  #choose(input: string): string {
+    const choices = this.#choices.get(this.#current);
+    if (!choices) return input;
+
+    const [, number, space] = input.match(/^(\d*)( ?)$/) ?? [];
+    const candidates = number === undefined
+      ? []
+      : choices.flatMap((_, i) => `${i + 1}`.startsWith(number) ? i + 1 : []);
+    // 1 may be the beginning of 10, unless a space follows
+    if ((candidates.length > 1 || number === "") && !space) return input;
+
+    this.#choices.delete(this.#current);
+    return candidates.length ? choices[Number(number) - 1] ?? input : input;
   }
 
   /** Code blocks in the snippet and the text of tabstops they refer to. */
@@ -171,6 +189,10 @@ export class Expansion {
       if (known) this.#hasMirrors = true;
       if (!known || (!known.children.length && node.children.length)) {
         this.#definitions.set(node.id, node);
+        if (node.choices) {
+          this.#choices.set(node.id, node.choices);
+          this.#hasMirrors = true;
+        }
       }
       this.#collectDefinitions(node.children);
     }

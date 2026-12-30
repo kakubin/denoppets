@@ -18,7 +18,7 @@ export const transform = (
 export type Node =
   | { type: "text"; value: string }
   /** `$1`, `${1}` or `${1:default}` */
-  | { type: "tabstop"; id: number; children: Node[] }
+  | { type: "tabstop"; id: number; children: Node[]; choices?: string[] }
   /** `${VISUAL}` or `${VISUAL:default}` */
   | { type: "visual"; children: Node[]; transformation?: Transformation }
   /** An expression evaluated by Vim, written in backticks */
@@ -28,7 +28,13 @@ export type Node =
 /** Syntax tree without anything left to evaluate but Python. */
 export type ResolvedNode =
   | { type: "text"; value: string }
-  | { type: "tabstop"; id: number; children: ResolvedNode[] }
+  | {
+    type: "tabstop";
+    id: number;
+    children: ResolvedNode[];
+    /** Values that can be chosen by typing their number, counted from 1 */
+    choices?: string[];
+  }
   | PythonBlock;
 
 /**

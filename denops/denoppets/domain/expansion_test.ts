@@ -154,3 +154,31 @@ Deno.test("Expansion: has values of Python code", async () => {
   assertEquals(e.python.blocks, [{ code: "x", value: "X" }]);
   assertEquals(e.python.tabstops[2], "z");
 });
+
+Deno.test("Expansion: chooses by number", async () => {
+  const choose = async (body: string, ...inputs: string[]) => {
+    const e = new Expansion(
+      await resolve(parseUltisnipsBody(body), () => Promise.resolve("")),
+    );
+    for (const input of inputs) {
+      const { start, end } = e.range;
+      e.sync(e.text.slice(0, start) + input + e.text.slice(end));
+      e.refresh();
+    }
+    return e.text;
+  };
+  const few = "${1|a,b|} $1";
+  assertEquals(await choose(few), "1.a|2.b 1.a|2.b");
+  assertEquals(await choose(few, "2"), "b b");
+  assertEquals(await choose(few, "", "2"), "b b");
+  assertEquals(await choose("${1|a|}", "", "1"), "a");
+  assertEquals(await choose(few, "3"), "3 3");
+  assertEquals(await choose(few, "x", "1"), "1 1");
+  assertEquals(await choose(few, "2", "1"), "1 1");
+
+  const many = "${1|a,b,c,d,e,f,g,h,i,j|}";
+  assertEquals(await choose(many, "1"), "1");
+  assertEquals(await choose(many, "1", "1 "), "a");
+  assertEquals(await choose(many, "1", "10"), "j");
+  assertEquals(await choose(many, "2"), "b");
+});

@@ -145,18 +145,22 @@ export class Session {
     const updated = expansion.preview();
     const isShifted =
       actual.slice(0, start) !== updated.text.slice(0, updated.range.start);
-    // Moving the text before the cursor would break the ongoing completion.
+    const isChosen = actual.slice(start, end) !==
+      updated.text.slice(updated.range.start, updated.range.end);
+    // Changing the text before the cursor would break the ongoing completion.
     // CompleteDone calls this again.
-    if (context.completing && isShifted) return;
+    if (context.completing && (isShifted || isChosen)) return;
 
     expansion.refresh();
     await this.#replace(frame, actual);
-    if (isShifted) {
+    if (isShifted || isChosen) {
       await this.denops.call(
         "cursor",
         toPosition(
           expansion.text,
-          cursor - start + expansion.range.start,
+          isChosen
+            ? expansion.range.end
+            : cursor - start + expansion.range.start,
           firstLine,
         ),
       );

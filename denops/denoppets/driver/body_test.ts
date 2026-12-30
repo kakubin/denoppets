@@ -94,3 +94,13 @@ Deno.test("parseUltisnipsBody: transformations", () => {
     ],
   );
 });
+
+Deno.test("parseUltisnipsBody: choices", () => {
+  assertEquals(parseUltisnipsBody(String.raw`${"$"}{1|a,,b\, c\|$1}|}`), [{
+    type: "tabstop",
+    id: 1,
+    children: [text("1.a|2.b, c|$1}")],
+    choices: ["a", "b, c|$1}"],
+  }]);
+  assertEquals(parseSnipmateBody("${1|a|}"), [text("${1|a|}")]);
+});
