@@ -1,0 +1,146 @@
+import type { ResolvedNode } from "./node.ts";
+
+type Tabstop = Extract<ResolvedNode, { type: "tabstop" }>;
+
+/** Offsets in the text of an expansion. `end` is exclusive. */
+export type Range = { start: number; end: number };
+
+/** `$0` always comes last. */
+const order = (id: number) => id === 0 ? Infinity : id;
+
+/**
+ * State of an expanded snippet.
+ *
+ * It assumes that only the current tabstop is edited, and finds the input by
+ * comparing the text around the tabstop. This needs no editor features such as
+ * extmarks or text properties.
+ */
+export class Expansion {
+  #nodes: ResolvedNode[];
+  #definitions = new Map<number, Tabstop>();
+  #inputs = new Map<number, string>();
+  #current: number;
+  #text: string;
+  #range: Range;
+
+  constructor(nodes: ResolvedNode[]) {
+    this.#nodes = nodes;
+    this.#collectDefinitions(nodes);
+    if (!this.#definitions.has(0)) {
+      const last: Tabstop = { type: "tabstop", id: 0, children: [] };
+      this.#nodes = [...nodes, last];
+      this.#definitions.set(0, last);
+    }
+
+    const { text, stops } = this.#render();
+    this.#current = sortedIds(stops)[0];
+    this.#text = text;
+    this.#range = stops.get(this.#current)!;
+  }
+
+  /** Text that the buffer is expected to contain. */
+  get text(): string {
+    return this.#text;
+  }
+
+  get current(): number {
+    return this.#current;
+  }
+
+  /** Range of the current tabstop in `text`. */
+  get range(): Range {
+    return this.#range;
+  }
+
+  /**
+   * Takes in the text in the buffer.
+   * Returns false if anything but the current tabstop has been edited.
+   */
+  sync(actual: string): boolean {
+    if (actual === this.#text) return true;
+
+    const { start } = this.#range;
+    const before = this.#text.slice(0, start);
+    const after = this.#text.slice(this.#range.end);
+    const end = actual.length - after.length;
+    if (end < start || !actual.startsWith(before) || !actual.endsWith(after)) {
+      return false;
+    }
+
+    // Mirrors are not updated until the next move, because `text` has to match
+    // the buffer
+    this.#inputs.set(this.#current, actual.slice(start, end));
+    this.#text = actual;
+    this.#range = { start, end };
+    return true;
+  }
+
+  /** Finds the tabstop to visit next (1) or the one before (-1). */
+  neighbor(direction: 1 | -1): number | undefined {
+    const ids = sortedIds(this.#render().stops);
+    const current = order(this.#current);
+    return direction === 1
+      ? ids.find((id) => order(id) > current)
+      : ids.findLast((id) => order(id) < current);
+  }
+
+  /** Moves to a tabstop and updates `text`, which reflects inputs to mirrors. */
+  moveTo(id: number) {
+    const { text, stops } = this.#render();
+    const range = stops.get(id);
+    if (!range) throw new Error(`No such tabstop: ${id}`);
+
+    this.#current = id;
+    this.#text = text;
+    this.#range = range;
+  }
+
+  /** The first tabstop with a default is the definition; others mirror it. */
+  #collectDefinitions(nodes: ResolvedNode[]) {
+    for (const node of nodes) {
+      if (node.type !== "tabstop") continue;
+      const known = this.#definitions.get(node.id);
+      if (!known || (!known.children.length && node.children.length)) {
+        this.#definitions.set(node.id, node);
+      }
+      this.#collectDefinitions(node.children);
+    }
+  }
+
+  #render(): { text: string; stops: Map<number, Range> } {
+    const stops = new Map<number, Range>();
+    let text = "";
+
+    const walk = (
+      nodes: ResolvedNode[],
+      parents: number[],
+      mirror: boolean,
+    ) => {
+      for (const node of nodes) {
+        if (node.type === "text") {
+          text += node.value;
+          continue;
+        }
+        // Self reference such as ${1:$1}
+        if (parents.includes(node.id)) continue;
+
+        const definition = this.#definitions.get(node.id)!;
+        const isMirror = mirror || definition !== node;
+        const input = this.#inputs.get(node.id);
+        const start = text.length;
+        if (input !== undefined) {
+          text += input;
+        } else {
+          walk(definition.children, [...parents, node.id], isMirror);
+        }
+        if (!isMirror) stops.set(node.id, { start, end: text.length });
+      }
+    };
+    walk(this.#nodes, [], false);
+
+    return { text, stops };
+  }
+}
+
+const sortedIds = (stops: Map<number, Range>): number[] =>
+  [...stops.keys()].sort((a, b) => order(a) < order(b) ? -1 : 1);
