@@ -1,5 +1,4 @@
 let s:script = expand('<sfile>:p:h:h') .. '/denops/denoppets/main.ts'
-let s:mapped = v:false
 
 " denops.vim discovers plugins in 'runtimepath' when it starts, so this only
 " matters when denoppets is added to 'runtimepath' after that.
@@ -10,23 +9,6 @@ function! denoppets#enable() abort
 
   if !denops#plugin#is_loaded('denoppets')
     call denops#plugin#load('denoppets', s:script)
-  endif
-endfunction
-
-let g:denoppets#key_map = {
-      \ 'expand': '<C-e>',
-      \ 'forward': '<C-b>',
-      \ 'backward': '<C-z>',
-      \ 'edit': '<C-d>'}
-
-function! denoppets#register_key_map(new_key_map) abort
-  let l:mapped = s:mapped
-  if l:mapped
-    call s:unmap()
-  endif
-  call extend(g:denoppets#key_map, a:new_key_map)
-  if l:mapped
-    call denoppets#_map()
   endif
 endfunction
 
@@ -61,39 +43,6 @@ function! s:request(method) abort
     return v:false
   endif
   return denops#request('denoppets', a:method, [])
-endfunction
-
-let s:actions = {
-      \ 'expand': function('denoppets#expand_snippet'),
-      \ 'forward': function('denoppets#jump_forwards'),
-      \ 'backward': function('denoppets#jump_backwards'),
-      \ }
-
-function! denoppets#_map() abort
-  for l:action in keys(s:actions)
-    let l:key = g:denoppets#key_map[l:action]
-    for l:map in ['inoremap', 'snoremap']
-      execute printf('%s <silent> %s <Cmd>call denoppets#_press(%s, %s)<CR>',
-            \ l:map, l:key, string(l:action),
-            \ string(substitute(l:key, '<', '<lt>', 'g')))
-    endfor
-  endfor
-  let s:mapped = v:true
-endfunction
-
-function! s:unmap() abort
-  for l:action in keys(s:actions)
-    execute 'silent! iunmap' g:denoppets#key_map[l:action]
-    execute 'silent! sunmap' g:denoppets#key_map[l:action]
-  endfor
-endfunction
-
-" Falls back to the original behavior of the key
-function! denoppets#_press(action, key) abort
-  if !s:actions[a:action]()
-    let l:key = substitute(a:key, '<[^<>]\+>', '\=eval("\"\\" .. submatch(0) .. "\"")', 'g')
-    call feedkeys(l:key, 'ni')
-  endif
 endfunction
 
 function! denoppets#_context() abort
