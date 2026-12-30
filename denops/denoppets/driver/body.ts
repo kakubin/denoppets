@@ -5,6 +5,8 @@ type Dialect = {
   escapable: string;
   /** Whether `{` and `}` in a default can be used in pairs without escaping */
   balancesBraces: boolean;
+  /** Captures the expression evaluated by Vim */
+  vimExpression: RegExp;
 };
 
 const createParser = (dialect: Dialect) => (body: string): Node[] =>
@@ -14,12 +16,14 @@ const createParser = (dialect: Dialect) => (body: string): Node[] =>
 export const parseSnipmateBody = createParser({
   escapable: "$`\\}",
   balancesBraces: false,
+  vimExpression: /`([^`]*)`/,
 });
 
 /** Parses the body of an UltiSnips snippet. */
 export const parseUltisnipsBody = createParser({
   escapable: "$`\\{}",
   balancesBraces: true,
+  vimExpression: /`!v\s((?:\\`|[^`])*)`/,
 });
 
 const parseNodes = (
@@ -63,10 +67,10 @@ const parseNodes = (
     }
 
     if (char === "`") {
-      const close = src.indexOf("`", pos + 1);
-      if (close !== -1) {
-        push({ type: "eval", expr: src.slice(pos + 1, close) });
-        pos = close + 1;
+      const code = matchAt(dialect.vimExpression, src, pos);
+      if (code) {
+        push({ type: "eval", expr: code[1].replaceAll("\\`", "`") });
+        pos += code[0].length;
         continue;
       }
     }
@@ -85,6 +89,12 @@ const parseNodes = (
   }
 
   return finish(pos, false);
+};
+
+const matchAt = (pattern: RegExp, src: string, pos: number) => {
+  const sticky = new RegExp(pattern, "y");
+  sticky.lastIndex = pos;
+  return sticky.exec(src);
 };
 
 const isEscapable = (char: string | undefined, { escapable }: Dialect) =>

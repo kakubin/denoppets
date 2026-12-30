@@ -89,9 +89,12 @@ const parseHead = (head: string): Head | undefined => {
   return rest ? { trigger: rest, description, options } : undefined;
 };
 
-/** Checks for regular expressions, code, transformations and choices. */
+/**
+ * Checks for regular expressions, transformations, choices, and code other than
+ * Vim expressions.
+ */
 const isSupported = (options: string, value: string): boolean => {
   if (/[re]/.test(options)) return false;
-  const unescaped = value.replace(/\\[{}\\$`]/g, "");
-  return !/`|\$\{\d+[/|]|\$\{VISUAL(:[^}]*)?\//.test(unescaped);
+  const rest = value.replace(/\\[{}\\$`]|`!v\s(?:\\`|[^`])*`/g, "");
+  return !/`|\$\{\d+[/|]|\$\{VISUAL(:[^}]*)?\//.test(rest);
 };
