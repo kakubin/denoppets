@@ -121,3 +121,7 @@ expression triggers, because they use the regular expressions of Python. They
 need Vim with `+python3`, or Neovim with
 [pynvim](https://github.com/neovim/pynvim). Check it with
 `:echo has("python3")`. Without it, these snippets are not loaded.
+
+## License
+
+[MIT](LICENSE)
