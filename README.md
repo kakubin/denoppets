@@ -2,7 +2,7 @@
 
 *Denoppets* is a snippet plugin for Vim and Neovim that works on
 [denops.vim](https://github.com/vim-denops/denops.vim). It expands snippets for
-snipMate and UltiSnips.
+snipMate, UltiSnips and VSCode.
 
 ## Requirements
 
@@ -82,12 +82,16 @@ the filetype:
   `snippets/ft/trigger/description.snippet`
 - UltiSnips: `UltiSnips/ft.snippets`, `UltiSnips/ft_*.snippets` and
   `UltiSnips/ft/*`
+- VSCode: files listed in `contributes.snippets` of `package.json`, such as the
+  ones of [friendly-snippets](https://github.com/rafamadriz/friendly-snippets)
 
-For snippets in all filetypes, use `_` in snipMate and `all` in UltiSnips
-instead of the filetype.
+For snippets in all filetypes, use `_` in snipMate and `all` in UltiSnips and
+VSCode instead of the filetype. Language identifiers of VSCode that differ from
+the filetype, such as `shellscript`, are converted.
 
-If both have the same trigger, the one of UltiSnips is used, because the
-priority of snipMate snippets is -1000 as in UltiSnips.
+If several have the same trigger, UltiSnips comes first, then snipMate, then
+VSCode. The priority of snipMate snippets is -1000 as in UltiSnips, and the one
+of VSCode snippets is -2000.
 
 The following syntax is supported:
 
@@ -95,7 +99,7 @@ The following syntax is supported:
 - Mirrors: other occurrences of the same tabstop, updated as you type
 - Substitutions in UltiSnips: `${1/pattern/replacement/options}` and
   `${VISUAL/pattern/replacement/options}`
-- Choices in UltiSnips: `${1|first,second|}`, chosen by typing their number
+- Choices in UltiSnips and VSCode: `${1|first,second|}`, chosen by typing their number
 - Regular expression triggers in UltiSnips (option `r`)
 - Vim expressions: `` `strftime("%Y")` `` in snipMate and
   `` `!v strftime("%Y")` `` in UltiSnips
@@ -109,6 +113,9 @@ supported.
 The following is not supported:
 
 - Substitutions in snipMate
+- Variables, such as `$TM_FILENAME`, and substitutions in VSCode. Snippets with
+  them are not loaded.
+- `.code-snippets` files of VSCode
 - Shell code, `context` and actions in UltiSnips. Snippets with them are not
   loaded.
 - `clearsnippets` and options other than `b`, `i`, `r` and `w` in UltiSnips.

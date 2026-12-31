@@ -67,6 +67,46 @@ export const scenarios = (selection: string): Scenario[] => [
     ],
   },
   {
+    name: "expands VSCode snippets",
+    steps: [
+      {
+        keys: "i  vsfor<C-e>",
+        expected: [
+          "s",
+          "  for (const [item] of items) { // item",
+          "    ",
+          "  }",
+        ],
+      },
+      {
+        keys: "x<C-b><C-b>",
+        expected: ["i", "  for (const x of items) { // x", "    |", "  }"],
+      },
+      {
+        keys: "vsall<C-e>",
+        expected: [
+          "s",
+          "  for (const x of items) { // x",
+          "    [1.let|2.const] `a`",
+          "  }",
+        ],
+      },
+      {
+        keys: "2",
+        expected: [
+          "i",
+          "  for (const x of items) { // x",
+          "    const| `a`",
+          "  }",
+        ],
+      },
+    ],
+  },
+  {
+    name: "prefers snipMate to VSCode",
+    steps: [{ keys: "iset<C-e>", expected: ["s", "x = [x]; x"] }],
+  },
+  {
     name: "chooses a snippet allowed at the position",
     steps: [
       { keys: "ipos<C-e>", expected: ["i", "UltiSnips|"] },

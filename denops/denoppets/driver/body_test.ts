@@ -1,5 +1,9 @@
 import { assertEquals } from "../dev/deps.ts";
-import { parseSnipmateBody, parseUltisnipsBody } from "./body.ts";
+import {
+  parseSnipmateBody,
+  parseUltisnipsBody,
+  parseVscodeBody,
+} from "./body.ts";
 
 const text = (value: string) => ({ type: "text" as const, value });
 
@@ -103,4 +107,18 @@ Deno.test("parseUltisnipsBody: choices", () => {
     choices: ["a", "b, c|$1}"],
   }]);
   assertEquals(parseSnipmateBody("${1|a|}"), [text("${1|a|}")]);
+});
+
+Deno.test("parseVscodeBody", () => {
+  assertEquals(parseVscodeBody("`a` \\$1 \\` \\} ${1:{a}}"), [
+    text("`a` $1 \\` } "),
+    { type: "tabstop", id: 1, children: [text("{a")] },
+    text("}"),
+  ]);
+  assertEquals(parseVscodeBody(String.raw`${"$"}{1|a\,b,\\n|}`), [{
+    type: "tabstop",
+    id: 1,
+    children: [text("1.a,b|2.\\n")],
+    choices: ["a,b", "\\n"],
+  }]);
 });

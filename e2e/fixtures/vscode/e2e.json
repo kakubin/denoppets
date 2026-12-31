@@ -1,0 +1,8 @@
+{
+  // Comments are allowed
+  "For": {
+    "prefix": ["vsfor", "vseach"],
+    "body": ["for (const ${1:item} of ${2:items}) { // $1", "\t$0", "}"]
+  },
+  "Lower priority": { "prefix": "set", "body": "VSCode" }
+}

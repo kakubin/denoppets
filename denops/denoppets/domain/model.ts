@@ -24,7 +24,7 @@ export type TriggerPosition = "lineStart" | "space" | "word" | "anywhere";
 
 export type FileType = string;
 
-export type SnippetType = "snipmate" | "UltiSnip";
+export type SnippetType = "snipmate" | "UltiSnip" | "vscode";
 
 export type Finder = (filetype: FileType) => Promise<string[]>;
 
