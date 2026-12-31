@@ -115,6 +115,15 @@ export const scenarios = (selection: string): Scenario[] => [
     ],
   },
   {
+    name: "converts mirrors of VSCode while typing",
+    commands: ["file foo.state.e2e"],
+    steps: [
+      { keys: "ivsstate<C-e>", expected: ["s", "[[state], setState] = FOO"] },
+      { keys: "a", expected: ["i", "[a|, setA] = FOO"] },
+      { keys: "b<C-b>", expected: ["i", "[ab, setAb] = FOO|"] },
+    ],
+  },
+  {
     name: "expands dates of VSCode",
     steps: [{
       keys: "ivsdate<C-e><Cmd>s/\\d/0/g<CR><Esc>",

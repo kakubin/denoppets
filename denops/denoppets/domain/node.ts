@@ -14,6 +14,8 @@ export const transform = (
   return { type: "python", code: `snip.rv = _transform(${text}, ${args})` };
 };
 
+type Convert = (text: string) => string;
+
 /** Syntax tree of a snippet body. */
 export type Node =
   | { type: "text"; value: string }
@@ -23,6 +25,8 @@ export type Node =
   | { type: "visual"; children: Node[]; transformation?: Transformation }
   /** An expression evaluated by Vim. `children` are used if it is empty. */
   | { type: "eval"; expr: string; children?: Node[] }
+  /** Text of `children` converted without Python */
+  | { type: "converted"; children: Node[]; convert: Convert }
   | PythonBlock;
 
 /** Syntax tree without anything left to evaluate but Python. */
@@ -35,6 +39,7 @@ export type ResolvedNode =
     /** Values that can be chosen by typing their number, counted from 1 */
     choices?: string[];
   }
+  | { type: "converted"; children: ResolvedNode[]; convert: Convert }
   | PythonBlock;
 
 /**
@@ -83,6 +88,20 @@ export const resolve = async (
                 : content
             ),
           );
+          break;
+        }
+        case "converted": {
+          const before = line;
+          const children = await walk(node.children);
+          const values = children.flatMap((child) =>
+            child.type === "text" ? child.value : []
+          );
+          if (values.length < children.length) {
+            resolved.push({ ...node, children });
+          } else {
+            line = before;
+            resolved.push(text(node.convert(values.join(""))));
+          }
           break;
         }
         case "python":

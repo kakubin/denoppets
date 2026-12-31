@@ -1,4 +1,6 @@
 import { assertEquals } from "../dev/deps.ts";
+import { Expansion } from "../domain/expansion.ts";
+import { resolve } from "../domain/node.ts";
 import {
   parseSnipmateBody,
   parseUltisnipsBody,
@@ -157,4 +159,20 @@ Deno.test("parseVscodeBody: unknown variables", () => {
   assertEquals(parseVscodeBody("${foo bar} ${foo:x"), [
     text("${foo bar} ${foo:x"),
   ]);
+});
+
+Deno.test("parseVscodeBody: transformations", async () => {
+  const render = async (body: string) =>
+    new Expansion(
+      await resolve(parseVscodeBody(body), () => Promise.resolve("a.b")),
+    ).text;
+  // Also before the tabstop
+  assertEquals(
+    await render("${1/(.*)/${1:/upcase}/}, ${1:x}, ${1/x/$0$0/}"),
+    "X, x, xx",
+  );
+  assertEquals(await render("${1:${TM_FILENAME/\\..*$//}} $1"), "a a");
+  assertEquals(await render("${foo/f/g/}"), "foo");
+  // It is just text in VSCode, too
+  assertEquals(await render("${1/(/a/} $1"), "${1/(/a/} ");
 });

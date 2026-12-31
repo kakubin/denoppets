@@ -12,5 +12,9 @@
     "prefix": "vsdate",
     "body": "$CURRENT_YEAR-$CURRENT_MONTH-${CURRENT_DATE}T$CURRENT_HOUR:$CURRENT_MINUTE:$CURRENT_SECOND"
   },
+  "State": {
+    "prefix": "vsstate",
+    "body": "[${1:state}, set${1/(.*)/${1:/capitalize}/}] = ${TM_FILENAME/([a-z]*).*/${1:/upcase}/}"
+  },
   "Lower priority": { "prefix": "set", "body": "VSCode" }
 }

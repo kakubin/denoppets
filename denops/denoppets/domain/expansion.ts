@@ -183,7 +183,10 @@ export class Expansion {
   /** The first tabstop with a default is the definition; others mirror it. */
   #collectDefinitions(nodes: ResolvedNode[]) {
     for (const node of nodes) {
-      if (node.type === "python") this.#hasMirrors = true;
+      // A tabstop in a converted text is only a mirror
+      if (node.type === "python" || node.type === "converted") {
+        this.#hasMirrors = true;
+      }
       if (node.type !== "tabstop") continue;
       const known = this.#definitions.get(node.id);
       if (known) this.#hasMirrors = true;
@@ -220,6 +223,12 @@ export class Expansion {
         if (node.type === "python") {
           text += this.#values.get(node) ?? "";
           if (!mirror) blocks.push(node);
+          continue;
+        }
+        if (node.type === "converted") {
+          const start = text.length;
+          walk(node.children, parents, true);
+          text = text.slice(0, start) + node.convert(text.slice(start));
           continue;
         }
         // Self reference such as ${1:$1}
