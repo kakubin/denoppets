@@ -1,6 +1,16 @@
 # Denoppets
 
-*Denoppets* is a snippet plugin works on denops.vim
+*Denoppets* is a snippet plugin for Vim and Neovim that works on
+[denops.vim](https://github.com/vim-denops/denops.vim). It expands snippets for
+snipMate and UltiSnips.
+
+## Requirements
+
+- [Deno](https://deno.com/), and a version of Vim or Neovim that denops.vim
+  supports
+- Python in the editor for some UltiSnips snippets (see
+  [Python code](#python-code))
+- [ddc.vim](https://github.com/Shougo/ddc.vim) for completion (optional)
 
 ## Install
 
@@ -8,20 +18,10 @@
 call plug#begin()
 
 Plug 'vim-denops/denops.vim'
-Plug 'Shougo/ddc.vim'
-Plug 'kakubin/denoppets.vim'
+Plug 'kakubin/denoppets'
 Plug 'honza/vim-snippets'
 
 call plug#end()
-
-" ddc
-call ddc#custom#patch_global('sources', ['denoppets'])
-call ddc#custom#patch_global('sourceOptions', {
-      \ 'denoppets': {'mark': 'snip'},
-      \ })
-call ddc#enable()
-
-call denoppets#enable()
 
 inoremap <C-e> <Cmd>call denoppets#expand_snippet()<CR>
 xnoremap <C-e> <Cmd>call denoppets#cut_selection()<CR>
@@ -30,6 +30,33 @@ snoremap <C-b> <Cmd>call denoppets#jump_forwards()<CR>
 inoremap <C-z> <Cmd>call denoppets#jump_backwards()<CR>
 snoremap <C-z> <Cmd>call denoppets#jump_backwards()<CR>
 ```
+
+If you load denoppets lazily, call `denoppets#enable()` after loading it.
+
+### Completion
+
+The source `denoppets` for ddc.vim completes triggers. ddc.vim needs a UI and a
+matcher, which are separate plugins. Add them before `plug#end()`:
+
+```viml
+Plug 'Shougo/ddc.vim'
+Plug 'Shougo/ddc-ui-native'
+Plug 'Shougo/ddc-filter-matcher_head'
+```
+
+Then configure ddc.vim:
+
+```viml
+call ddc#custom#patch_global('ui', 'native')
+call ddc#custom#patch_global('sources', ['denoppets'])
+call ddc#custom#patch_global('sourceOptions', {
+      \ '_': {'matchers': ['matcher_head']},
+      \ 'denoppets': {'mark': 'snip'},
+      \ })
+call ddc#enable()
+```
+
+Regular expression triggers are not listed.
 
 ## Usage
 
@@ -47,10 +74,17 @@ They return whether they did something. `denoppets#can_expand_snippet()`,
 `denoppets#can_jump_forwards()` and `denoppets#can_jump_backwards()` only check
 whether it is possible.
 
-Snippets are loaded from the following files in `'runtimepath'`:
+Snippets are loaded from the following files in `'runtimepath'`, where `ft` is
+the filetype:
 
-- snipMate: `snippets/*.snippets` and `snippets/*/*.snippet`
-- UltiSnips: `UltiSnips/*.snippets` and `UltiSnips/*/*`
+- snipMate: `snippets/ft.snippets`, `snippets/ft_*.snippets`,
+  `snippets/ft/*.snippets`, `snippets/ft/trigger.snippet` and
+  `snippets/ft/trigger/description.snippet`
+- UltiSnips: `UltiSnips/ft.snippets`, `UltiSnips/ft_*.snippets` and
+  `UltiSnips/ft/*`
+
+For snippets in all filetypes, use `_` in snipMate and `all` in UltiSnips
+instead of the filetype.
 
 If both have the same trigger, the one of UltiSnips is used, because the
 priority of snipMate snippets is -1000 as in UltiSnips.
@@ -72,11 +106,13 @@ To use `${VISUAL}`, select text in Visual mode, call
 `denoppets#cut_selection()`, and expand a snippet. Blockwise selections are not
 supported.
 
-Substitutions in snipMate snippets are not supported yet.
+The following is not supported:
 
-UltiSnips support is in progress. Snippets with shell code, `context` or
-actions are not loaded yet. The options `b`, `i`, `r` and `w` are supported.
-Other options and `clearsnippets` are ignored.
+- Substitutions in snipMate
+- Shell code, `context` and actions in UltiSnips. Snippets with them are not
+  loaded.
+- `clearsnippets` and options other than `b`, `i`, `r` and `w` in UltiSnips.
+  They are ignored.
 
 ### Python code
 
