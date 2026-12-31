@@ -6,7 +6,9 @@ import {
 
 /** Applies `/pattern/format/options` to the text. */
 const convert = (transformation: string, text: string) => {
-  const matched = vscodeTransformationSyntax.exec(`\${1${transformation}}`)!;
+  const matched = vscodeTransformationSyntax.exec(
+    "${1" + transformation + "}",
+  )!;
   const [, , pattern, format, options] = matched;
   return createConverter(pattern, format, options)!(text);
 };
@@ -30,7 +32,7 @@ Deno.test("createConverter: conditions", () => {
 
 Deno.test("createConverter: cases", () => {
   const to = (name: string, text: string) =>
-    convert(`/(.*)/\${1:/${name}}/`, text);
+    convert("/(.*)/${1:/" + name + "}/", text);
   assertEquals(to("upcase", "aB"), "AB");
   assertEquals(to("downcase", "aB"), "ab");
   assertEquals(to("capitalize", "foo bar"), "Foo bar");
