@@ -26,15 +26,20 @@ Deno.test("parse: leaves out unsupported snippets", () => {
     parse(JSON.stringify({ a: { prefix: "a", body } })).length === 1;
 
   const unsupported = [
-    "$TM_FILENAME",
-    "${foo:bar}",
-    "${1:$CLIPBOARD}",
+    "$UUID",
+    "${1:${RANDOM:x}}",
+    "${TM_FILENAME/a/b/}",
     "${1/a/b/}",
     "${0|a,b|}",
-    "\\\\$foo",
+    "\\\\$UUID",
   ];
   assertEquals(unsupported.filter(isLoaded), []);
 
-  const supported = ["\\$foo \\${foo}", "${1|$a,b|}", "$ ${ $1a ${1:b}"];
+  const supported = [
+    "\\$UUID \\${UUID}",
+    "$foo ${1:$CLIPBOARD}",
+    "${1|$a,b|}",
+    "$ ${ $1a ${1:b}",
+  ];
   assertEquals(supported.filter(isLoaded), supported);
 });

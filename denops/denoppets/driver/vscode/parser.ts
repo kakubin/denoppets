@@ -1,5 +1,6 @@
 import { is, parseJsonc } from "../../deps.ts";
 import { choicesSyntax } from "../body.ts";
+import { isSupportedVariable } from "./variables.ts";
 
 export type Definition = {
   trigger: string;
@@ -43,7 +44,7 @@ export const parse = (contents: string): Definition[] => {
 const literals = new RegExp(`\\\\[$}\\\\]|${choicesSyntax.source}`, "g");
 
 /**
- * Checks for variables, transformations, and choices for `$0`, where the
+ * Checks for unsupported variables, transformations, and choices for `$0`, where the
  * snippet is already finished.
  */
 const isSupported = (value: string): boolean => {
@@ -51,5 +52,7 @@ const isSupported = (value: string): boolean => {
     literals,
     (all, id?: string) => id !== undefined && Number(id) === 0 ? all : "",
   );
-  return !/\$\{?[A-Za-z_]|\$\{\d+\/|\$\{0+\|/.test(rest);
+  const names = [...rest.matchAll(/\$\{?([A-Za-z_]\w*)/g)];
+  return names.every(([, name]) => isSupportedVariable(name)) &&
+    !/\$\{\w+\/|\$\{0+\|/.test(rest);
 };

@@ -103,18 +103,22 @@ The following syntax is supported:
 - Regular expression triggers in UltiSnips (option `r`)
 - Vim expressions: `` `strftime("%Y")` `` in snipMate and
   `` `!v strftime("%Y")` `` in UltiSnips
+- Variables in VSCode, such as `$TM_FILENAME` and `$CURRENT_YEAR`. The workspace
+  is the current directory.
 - Python code in UltiSnips: `` `!p snip.rv = t[1].upper()` `` and `global !p`
-- Selected text: `${VISUAL}` and `${VISUAL:default}`
+- Selected text: `${VISUAL}` and `${VISUAL:default}`, or `$TM_SELECTED_TEXT` in
+  VSCode
 
-To use `${VISUAL}`, select text in Visual mode, call
+To use the selected text, select text in Visual mode, call
 `denoppets#cut_selection()`, and expand a snippet. Blockwise selections are not
 supported.
 
 The following is not supported:
 
 - Substitutions in snipMate
-- Variables, such as `$TM_FILENAME`, and substitutions in VSCode. Snippets with
-  them are not loaded.
+- Substitutions in VSCode, and variables for comments, random values,
+  milliseconds, the name of the timezone, the cursor number, and the current
+  line and word. Snippets with them are not loaded.
 - `.code-snippets` files of VSCode
 - Shell code, `context` and actions in UltiSnips. Snippets with them are not
   loaded.

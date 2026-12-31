@@ -1,7 +1,7 @@
 import { assertEquals } from "../dev/deps.ts";
 import { parseSnipmateBody, parseUltisnipsBody } from "../driver/body.ts";
 import { Expansion } from "./expansion.ts";
-import { resolve } from "./node.ts";
+import { type Node, resolve } from "./node.ts";
 
 const render = async (
   body: string,
@@ -51,4 +51,16 @@ Deno.test("resolve: leaves transformations of VISUAL to Python", async () => {
     type: "python",
     code: 'snip.rv = _transform("a\\n  \\"b", "a", "b", "g")',
   });
+});
+
+Deno.test("resolve: uses the default of an empty expression", async () => {
+  const nodes: Node[] = ["", "a"].map((expr) => ({
+    type: "eval",
+    expr,
+    children: [{ type: "text", value: "default" }],
+  }));
+  assertEquals(await resolve(nodes, (expr) => Promise.resolve(expr)), [
+    { type: "text", value: "default" },
+    { type: "text", value: "a" },
+  ]);
 });

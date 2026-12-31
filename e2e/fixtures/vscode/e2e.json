@@ -4,5 +4,13 @@
     "prefix": ["vsfor", "vseach"],
     "body": ["for (const ${1:item} of ${2:items}) { // $1", "\t$0", "}"]
   },
+  "Variables": {
+    "prefix": "vsvar",
+    "body": "$TM_FILENAME_BASE $TM_LINE_NUMBER ${TM_SELECTED_TEXT:none} $name ${name}"
+  },
+  "Date": {
+    "prefix": "vsdate",
+    "body": "$CURRENT_YEAR-$CURRENT_MONTH-${CURRENT_DATE}T$CURRENT_HOUR:$CURRENT_MINUTE:$CURRENT_SECOND"
+  },
   "Lower priority": { "prefix": "set", "body": "VSCode" }
 }

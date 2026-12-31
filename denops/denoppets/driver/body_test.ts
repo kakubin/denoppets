@@ -122,3 +122,39 @@ Deno.test("parseVscodeBody", () => {
     choices: ["a,b", "\\n"],
   }]);
 });
+
+Deno.test("parseVscodeBody: variables", () => {
+  assertEquals(parseVscodeBody("$TM_LINE_NUMBER${CLIPBOARD:${1:a}}"), [
+    { type: "eval", expr: "line('.')", children: [] },
+    {
+      type: "eval",
+      expr: "getreg('+')",
+      children: [{ type: "tabstop", id: 1, children: [text("a")] }],
+    },
+  ]);
+  assertEquals(parseVscodeBody("${TM_SELECTED_TEXT:a}"), [
+    { type: "visual", children: [text("a")] },
+  ]);
+});
+
+Deno.test("parseVscodeBody: unknown variables", () => {
+  const tabstop = (id: number, value: string) => ({
+    type: "tabstop" as const,
+    id,
+    children: [text(value)],
+  });
+  assertEquals(parseVscodeBody("$foo ${bar} ${foo} ${foo:x} ${2:a}"), [
+    tabstop(3, "foo"),
+    text(" "),
+    tabstop(4, "bar"),
+    text(" "),
+    tabstop(3, "foo"),
+    text(" "),
+    text("x"),
+    text(" "),
+    tabstop(2, "a"),
+  ]);
+  assertEquals(parseVscodeBody("${foo bar} ${foo:x"), [
+    text("${foo bar} ${foo:x"),
+  ]);
+});

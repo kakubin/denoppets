@@ -1,4 +1,5 @@
 import { type Node, transform } from "../domain/node.ts";
+import { variableConverter } from "./vscode/variables.ts";
 
 /** Vim expressions (`!v`) and Python code (`!p`) */
 export const ultisnipsCode = /`!([vp])(?=\s)[ \t]?((?:\\`|[^`])*)`/;
@@ -27,6 +28,8 @@ type Dialect = {
   hasTransformations: boolean;
   /** Matches escapes in choices. Without it, choices are not supported. */
   choiceEscape?: RegExp;
+  /** Converts `$name`, `${name}` and `${name:default}` */
+  variable?: (name: string, children: Node[]) => Node[];
 };
 
 const createParser = (dialect: Dialect) => (body: string): Node[] =>
@@ -50,12 +53,14 @@ export const parseUltisnipsBody = createParser({
 });
 
 /** Parses the body of a VSCode snippet. */
-export const parseVscodeBody = createParser({
-  escapable: "$\\}",
-  balancesBraces: false,
-  hasTransformations: false,
-  choiceEscape: /\\([,|\\])/g,
-});
+export const parseVscodeBody = (body: string): Node[] =>
+  createParser({
+    escapable: "$\\}",
+    balancesBraces: false,
+    hasTransformations: false,
+    choiceEscape: /\\([,|\\])/g,
+    variable: variableConverter(body),
+  })(body);
 
 const parseNodes = (
   src: string,
@@ -68,10 +73,10 @@ const parseNodes = (
   let pos = start;
   let openBraces = 0;
 
-  const push = (node: Node) => {
+  const push = (...added: Node[]) => {
     if (text) nodes.push({ type: "text", value: text });
     text = "";
-    nodes.push(node);
+    nodes.push(...added);
   };
   const finish = (
     end: number,
@@ -115,7 +120,7 @@ const parseNodes = (
     if (char === "$") {
       const parsed = parseDollar(src, pos, dialect);
       if (parsed) {
-        push(parsed[0]);
+        push(...[parsed[0]].flat());
         pos = parsed[1];
         continue;
       }
@@ -141,8 +146,11 @@ const parseDollar = (
   src: string,
   pos: number,
   dialect: Dialect,
-): [node: Node, end: number] | undefined => {
-  const pattern = /\$(?:(\d+)|\{(\d+|VISUAL)([:}]))/y;
+): [node: Node | Node[], end: number] | undefined => {
+  const { variable } = dialect;
+  const pattern = variable
+    ? /\$(?:(\d+|[A-Za-z_]\w*)|\{(\d+|[A-Za-z_]\w*)([:}]))/y
+    : /\$(?:(\d+)|\{(\d+|VISUAL)([:}]))/y;
   pattern.lastIndex = pos;
   const matched = pattern.exec(src);
   if (!matched) {
@@ -153,10 +161,12 @@ const parseDollar = (
   }
 
   const [, bare, braced, delimiter] = matched;
-  const create = (name: string, children: Node[]): Node =>
-    name === "VISUAL"
-      ? { type: "visual", children }
-      : { type: "tabstop", id: Number(name), children };
+  const create = (name: string, children: Node[]): Node | Node[] => {
+    if (/^\d/.test(name)) {
+      return { type: "tabstop", id: Number(name), children };
+    }
+    return variable ? variable(name, children) : { type: "visual", children };
+  };
 
   if (bare !== undefined || delimiter === "}") {
     return [create(bare ?? braced, []), pattern.lastIndex];
