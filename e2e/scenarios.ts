@@ -103,6 +103,25 @@ export const scenarios = (selection: string): Scenario[] => [
     ],
   },
   {
+    name: "expands variables of VSCode",
+    commands: ["file foo.bar.e2e"],
+    steps: [
+      { keys: "ivsvar<C-e>", expected: ["s", "foo.bar 1 none [name] name"] },
+      { keys: "x", expected: ["i", "foo.bar 1 none x| x"] },
+      {
+        keys: "<Esc>V<C-e>vsvar<C-e>",
+        expected: ["s", "foo.bar 1 foo.bar 1 none x x [name] name"],
+      },
+    ],
+  },
+  {
+    name: "expands dates of VSCode",
+    steps: [{
+      keys: "ivsdate<C-e><Cmd>s/\\d/0/g<CR><Esc>",
+      expected: ["n", "0000-00-00T00:00:00"],
+    }],
+  },
+  {
     name: "prefers snipMate to VSCode",
     steps: [{ keys: "iset<C-e>", expected: ["s", "x = [x]; x"] }],
   },

@@ -21,8 +21,8 @@ export type Node =
   | { type: "tabstop"; id: number; children: Node[]; choices?: string[] }
   /** `${VISUAL}` or `${VISUAL:default}` */
   | { type: "visual"; children: Node[]; transformation?: Transformation }
-  /** An expression evaluated by Vim, written in backticks */
-  | { type: "eval"; expr: string }
+  /** An expression evaluated by Vim. `children` are used if it is empty. */
+  | { type: "eval"; expr: string; children?: Node[] }
   | PythonBlock;
 
 /** Syntax tree without anything left to evaluate but Python. */
@@ -63,9 +63,13 @@ export const resolve = async (
         case "text":
           resolved.push(text(node.value));
           break;
-        case "eval":
-          resolved.push(text(await evaluate(node.expr)));
+        case "eval": {
+          const value = await evaluate(node.expr);
+          resolved.push(
+            ...value === "" ? await walk(node.children ?? []) : [text(value)],
+          );
           break;
+        }
         case "visual": {
           const indent = line.match(/^\s*/)![0];
           const contents = selection === undefined
