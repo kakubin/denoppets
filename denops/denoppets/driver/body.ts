@@ -14,6 +14,9 @@ export const transformationSyntax = new RegExp(
     untilSlash + untilSlash + String.raw`([^}]*)\}`,
 );
 
+/** Matches `${1|a,b|}`. Captures the id and the choices. */
+const choicesSyntax = /\$\{(\d+)\|((?:\\[^]|[^\\|])*)\|\}/;
+
 type Dialect = {
   /** Characters that lose their meaning after a backslash */
   escapable: string;
@@ -22,6 +25,7 @@ type Dialect = {
   /** Captures the language, if any, and the code */
   code: RegExp;
   hasTransformations: boolean;
+  hasChoices: boolean;
 };
 
 const createParser = (dialect: Dialect) => (body: string): Node[] =>
@@ -33,6 +37,7 @@ export const parseSnipmateBody = createParser({
   balancesBraces: false,
   code: /`()([^`]*)`/,
   hasTransformations: false,
+  hasChoices: false,
 });
 
 /** Parses the body of an UltiSnips snippet. */
@@ -41,6 +46,7 @@ export const parseUltisnipsBody = createParser({
   balancesBraces: true,
   code: ultisnipsCode,
   hasTransformations: true,
+  hasChoices: true,
 });
 
 const parseNodes = (
@@ -132,9 +138,8 @@ const parseDollar = (
   pattern.lastIndex = pos;
   const matched = pattern.exec(src);
   if (!matched) {
-    return dialect.hasTransformations
-      ? parseTransformation(src, pos)
-      : undefined;
+    return (dialect.hasTransformations && parseTransformation(src, pos)) ||
+      (dialect.hasChoices && parseChoices(src, pos)) || undefined;
   }
 
   const [, bare, braced, delimiter] = matched;
@@ -160,6 +165,26 @@ const parseDollar = (
   );
   // Without a closing brace, it is just text
   return closed ? [create(braced, children), end] : undefined;
+};
+
+/** The default shows the number of each choice, as in `1.a|2.b`. */
+const parseChoices = (
+  src: string,
+  pos: number,
+): [node: Node, end: number] | undefined => {
+  const matched = matchAt(choicesSyntax, src, pos);
+  if (!matched) return;
+
+  const [all, id, list] = matched;
+  const choices = [...list.matchAll(/(?:\\[^]|[^\\,])+/g)]
+    .map(([choice]) => choice.replace(/\\([,|])/g, "$1"));
+  const value = choices.map((choice, i) => `${i + 1}.${choice}`).join("|");
+  return [{
+    type: "tabstop",
+    id: Number(id),
+    children: [{ type: "text", value }],
+    choices,
+  }, pos + all.length];
 };
 
 const parseTransformation = (

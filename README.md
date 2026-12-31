@@ -61,6 +61,7 @@ The following syntax is supported:
 - Mirrors: other occurrences of the same tabstop, updated as you type
 - Substitutions in UltiSnips: `${1/pattern/replacement/options}` and
   `${VISUAL/pattern/replacement/options}`
+- Choices in UltiSnips: `${1|first,second|}`, chosen by typing their number
 - Regular expression triggers in UltiSnips (option `r`)
 - Vim expressions: `` `strftime("%Y")` `` in snipMate and
   `` `!v strftime("%Y")` `` in UltiSnips
@@ -73,9 +74,9 @@ supported.
 
 Substitutions in snipMate snippets are not supported yet.
 
-UltiSnips support is in progress. Snippets with shell code, choices,
-`context` or actions are not loaded yet. The options `b`, `i`, `r` and `w` are
-supported. Other options and `clearsnippets` are ignored.
+UltiSnips support is in progress. Snippets with shell code, `context` or
+actions are not loaded yet. The options `b`, `i`, `r` and `w` are supported.
+Other options and `clearsnippets` are ignored.
 
 ### Python code
 

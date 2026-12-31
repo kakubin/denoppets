@@ -112,6 +112,24 @@ export const scenarios = (selection: string): Scenario[] => [
     ],
   },
   {
+    name: "chooses by number",
+    steps: [
+      {
+        keys: "ichoice<C-e>",
+        expected: [
+          "s",
+          "1.red|2.dark blue: [1.red|2.dark blue]; 1.red|2.dark blue",
+        ],
+      },
+      { keys: "2", expected: ["i", "dark blue: dark blue|; dark blue"] },
+      { keys: "1", expected: ["i", "dark blue1: dark blue1|; dark blue1"] },
+      {
+        keys: "<C-b>",
+        expected: ["s", "dark blue1: dark blue1; [dark blue1]"],
+      },
+    ],
+  },
+  {
     name: "converts mirrors while typing",
     steps: [
       { keys: "iacc<C-e>", expected: ["s", "setName([name]) // name"] },

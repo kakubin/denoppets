@@ -126,7 +126,8 @@ const syntax = new RegExp(
 );
 
 /**
- * Checks for custom contexts, choices, and code in unsupported languages.
+ * Checks for custom contexts, choices for `$0`, where the snippet is already
+ * finished, and code in unsupported languages.
  * Transformations and regular expression triggers are left to Python, too.
  */
 const isSupported = (
@@ -139,5 +140,5 @@ const isSupported = (
     syntax,
     (all) => python || !/^`!p|^\$/.test(all) ? "" : all,
   );
-  return !/`|\$\{\d+[/|]|\$\{VISUAL(:[^}]*)?\//.test(rest);
+  return !/`|\$\{\d+\/|\$\{0+\||\$\{VISUAL(:[^}]*)?\//.test(rest);
 };
