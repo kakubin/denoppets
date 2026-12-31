@@ -4,6 +4,7 @@ import { readFile } from "./driver/denoFileReader.ts";
 import {
   snipmateSourceFactory,
   ultisnipsSourceFactory,
+  vscodeSourceFactory,
 } from "./factory/sourceFactory.ts";
 
 export class Denoppets {
@@ -13,6 +14,7 @@ export class Denoppets {
     this._source = new Source(
       snipmateSourceFactory(rtp, dirGlob, readFile),
       ultisnipsSourceFactory(rtp, dirGlob, readFile, options),
+      vscodeSourceFactory(rtp, dirGlob, readFile),
     );
   }
 

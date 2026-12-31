@@ -1,0 +1,3 @@
+{
+  "Choice": { "prefix": "vsall", "body": "${1|let,const|} `a`" }
+}

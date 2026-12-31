@@ -15,7 +15,7 @@ export const transformationSyntax = new RegExp(
 );
 
 /** Matches `${1|a,b|}`. Captures the id and the choices. */
-const choicesSyntax = /\$\{(\d+)\|((?:\\[^]|[^\\|])*)\|\}/;
+export const choicesSyntax = /\$\{(\d+)\|((?:\\[^]|[^\\|])*)\|\}/;
 
 type Dialect = {
   /** Characters that lose their meaning after a backslash */
@@ -23,9 +23,10 @@ type Dialect = {
   /** Whether `{` and `}` in a default can be used in pairs without escaping */
   balancesBraces: boolean;
   /** Captures the language, if any, and the code */
-  code: RegExp;
+  code?: RegExp;
   hasTransformations: boolean;
-  hasChoices: boolean;
+  /** Matches escapes in choices. Without it, choices are not supported. */
+  choiceEscape?: RegExp;
 };
 
 const createParser = (dialect: Dialect) => (body: string): Node[] =>
@@ -37,7 +38,6 @@ export const parseSnipmateBody = createParser({
   balancesBraces: false,
   code: /`()([^`]*)`/,
   hasTransformations: false,
-  hasChoices: false,
 });
 
 /** Parses the body of an UltiSnips snippet. */
@@ -46,7 +46,15 @@ export const parseUltisnipsBody = createParser({
   balancesBraces: true,
   code: ultisnipsCode,
   hasTransformations: true,
-  hasChoices: true,
+  choiceEscape: /\\([,|])/g,
+});
+
+/** Parses the body of a VSCode snippet. */
+export const parseVscodeBody = createParser({
+  escapable: "$\\}",
+  balancesBraces: false,
+  hasTransformations: false,
+  choiceEscape: /\\([,|\\])/g,
 });
 
 const parseNodes = (
@@ -89,7 +97,7 @@ const parseNodes = (
       openBraces++;
     }
 
-    if (char === "`") {
+    if (char === "`" && dialect.code) {
       const matched = matchAt(dialect.code, src, pos);
       if (matched) {
         const [all, language, escaped] = matched;
@@ -139,7 +147,9 @@ const parseDollar = (
   const matched = pattern.exec(src);
   if (!matched) {
     return (dialect.hasTransformations && parseTransformation(src, pos)) ||
-      (dialect.hasChoices && parseChoices(src, pos)) || undefined;
+      (dialect.choiceEscape &&
+        parseChoices(src, pos, dialect.choiceEscape)) ||
+      undefined;
   }
 
   const [, bare, braced, delimiter] = matched;
@@ -171,13 +181,14 @@ const parseDollar = (
 const parseChoices = (
   src: string,
   pos: number,
+  escape: RegExp,
 ): [node: Node, end: number] | undefined => {
   const matched = matchAt(choicesSyntax, src, pos);
   if (!matched) return;
 
   const [all, id, list] = matched;
   const choices = [...list.matchAll(/(?:\\[^]|[^\\,])+/g)]
-    .map(([choice]) => choice.replace(/\\([,|])/g, "$1"));
+    .map(([choice]) => choice.replace(escape, "$1"));
   const value = choices.map((choice, i) => `${i + 1}.${choice}`).join("|");
   return [{
     type: "tabstop",

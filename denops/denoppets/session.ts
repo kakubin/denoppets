@@ -9,7 +9,11 @@ import {
   toPosition,
 } from "./domain/text.ts";
 import type { PythonRequest, PythonResult, PythonRuntime } from "./python.ts";
-import { parseSnipmateBody, parseUltisnipsBody } from "./driver/body.ts";
+import {
+  parseSnipmateBody,
+  parseUltisnipsBody,
+  parseVscodeBody,
+} from "./driver/body.ts";
 
 /** Result of denoppets#_context() */
 export type Context = IndentOptions & {
@@ -42,6 +46,7 @@ export type Direction = 1 | -1;
 const parsers: Record<SnippetType, (body: string) => Node[]> = {
   snipmate: parseSnipmateBody,
   UltiSnip: parseUltisnipsBody,
+  vscode: parseVscodeBody,
 };
 
 /** Reflects expansions to the buffer. */

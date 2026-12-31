@@ -1,0 +1,8 @@
+{
+  "contributes": {
+    "snippets": [
+      { "language": "e2e", "path": "./vscode/e2e.json" },
+      { "language": "all", "path": "./vscode/all.json" }
+    ]
+  }
+}
