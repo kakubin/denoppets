@@ -28,8 +28,8 @@ Deno.test("parse: leaves out unsupported snippets", () => {
   const unsupported = [
     "$UUID",
     "${1:${RANDOM:x}}",
-    "${TM_FILENAME/a/b/}",
-    "${1/a/b/}",
+    "${UUID/a/b/}",
+    "${1/(a)/$1/}",
     "${0|a,b|}",
     "\\\\$UUID",
   ];
@@ -38,7 +38,9 @@ Deno.test("parse: leaves out unsupported snippets", () => {
   const supported = [
     "\\$UUID \\${UUID}",
     "$foo ${1:$CLIPBOARD}",
-    "${1|$a,b|}",
+    "${1|$a,b|}${1/a/b/}",
+    "${1/a/b/}$1",
+    "${TM_FILENAME/a$/b/}",
     "$ ${ $1a ${1:b}",
   ];
   assertEquals(supported.filter(isLoaded), supported);

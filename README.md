@@ -99,6 +99,8 @@ The following syntax is supported:
 - Mirrors: other occurrences of the same tabstop, updated as you type
 - Substitutions in UltiSnips: `${1/pattern/replacement/options}` and
   `${VISUAL/pattern/replacement/options}`
+- Substitutions in VSCode, such as `${1/(.*)/${1:/upcase}/}` and
+  `${TM_FILENAME/\..*$//}`
 - Choices in UltiSnips and VSCode: `${1|first,second|}`, chosen by typing their number
 - Regular expression triggers in UltiSnips (option `r`)
 - Vim expressions: `` `strftime("%Y")` `` in snipMate and
@@ -116,9 +118,9 @@ supported.
 The following is not supported:
 
 - Substitutions in snipMate
-- Substitutions in VSCode, and variables for comments, random values,
-  milliseconds, the name of the timezone, the cursor number, and the current
-  line and word. Snippets with them are not loaded.
+- Variables in VSCode for comments, random values, milliseconds, the name of the
+  timezone, the cursor number, and the current line and word. Snippets with them
+  are not loaded.
 - `.code-snippets` files of VSCode
 - Shell code, `context` and actions in UltiSnips. Snippets with them are not
   loaded.

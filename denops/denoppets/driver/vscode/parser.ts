@@ -1,5 +1,6 @@
 import { is, parseJsonc } from "../../deps.ts";
 import { choicesSyntax } from "../body.ts";
+import { vscodeTransformationSyntax } from "./transformation.ts";
 import { isSupportedVariable } from "./variables.ts";
 
 export type Definition = {
@@ -41,18 +42,31 @@ export const parse = (contents: string): Definition[] => {
   });
 };
 
-const literals = new RegExp(`\\\\[$}\\\\]|${choicesSyntax.source}`, "g");
+const syntax = new RegExp(
+  [/\\[$}\\]/, choicesSyntax, vscodeTransformationSyntax].map((r) => r.source)
+    .join("|"),
+  "g",
+);
 
 /**
- * Checks for unsupported variables, transformations, and choices for `$0`, where the
- * snippet is already finished.
+ * Checks for unsupported variables, choices for `$0`, where the snippet is
+ * already finished, and tabstops that only have transformations, where there is
+ * no place for the input.
  */
 const isSupported = (value: string): boolean => {
+  const transformed: string[] = [];
   const rest = value.replace(
-    literals,
-    (all, id?: string) => id !== undefined && Number(id) === 0 ? all : "",
+    syntax,
+    (all, choiceId?: string, _choices?: string, name?: string) => {
+      if (choiceId) return Number(choiceId) === 0 ? all : `\${${choiceId}}`;
+      if (!name) return "";
+      if (!/^\d/.test(name)) return `\${${name}}`;
+      transformed.push(name);
+      return "";
+    },
   );
   const names = [...rest.matchAll(/\$\{?([A-Za-z_]\w*)/g)];
+  const ids = new Set([...rest.matchAll(/\$\{?(\d+)/g)].map(([, id]) => id));
   return names.every(([, name]) => isSupportedVariable(name)) &&
-    !/\$\{\w+\/|\$\{0+\|/.test(rest);
+    transformed.every((id) => ids.has(id)) && !/\$\{0+\|/.test(rest);
 };

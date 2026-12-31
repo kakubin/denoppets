@@ -1,4 +1,8 @@
 import { type Node, transform } from "../domain/node.ts";
+import {
+  createConverter,
+  vscodeTransformationSyntax,
+} from "./vscode/transformation.ts";
 import { variableConverter } from "./vscode/variables.ts";
 
 /** Vim expressions (`!v`) and Python code (`!p`) */
@@ -18,6 +22,8 @@ export const transformationSyntax = new RegExp(
 /** Matches `${1|a,b|}`. Captures the id and the choices. */
 export const choicesSyntax = /\$\{(\d+)\|((?:\\[^]|[^\\|])*)\|\}/;
 
+type Parsed = [node: Node | Node[], end: number];
+
 type Dialect = {
   /** Characters that lose their meaning after a backslash */
   escapable: string;
@@ -25,7 +31,7 @@ type Dialect = {
   balancesBraces: boolean;
   /** Captures the language, if any, and the code */
   code?: RegExp;
-  hasTransformations: boolean;
+  transformation?: (src: string, pos: number) => Parsed | undefined;
   /** Matches escapes in choices. Without it, choices are not supported. */
   choiceEscape?: RegExp;
   /** Converts `$name`, `${name}` and `${name:default}` */
@@ -40,7 +46,6 @@ export const parseSnipmateBody = createParser({
   escapable: "$`\\}",
   balancesBraces: false,
   code: /`()([^`]*)`/,
-  hasTransformations: false,
 });
 
 /** Parses the body of an UltiSnips snippet. */
@@ -48,19 +53,43 @@ export const parseUltisnipsBody = createParser({
   escapable: "$`\\{}",
   balancesBraces: true,
   code: ultisnipsCode,
-  hasTransformations: true,
+  transformation: (src, pos) => parseTransformation(src, pos),
   choiceEscape: /\\([,|])/g,
 });
 
 /** Parses the body of a VSCode snippet. */
-export const parseVscodeBody = (body: string): Node[] =>
-  createParser({
+export const parseVscodeBody = (body: string): Node[] => {
+  const variable = variableConverter(body);
+  return createParser({
     escapable: "$\\}",
     balancesBraces: false,
-    hasTransformations: false,
+    transformation: (src, pos) => {
+      const matched = matchAt(vscodeTransformationSyntax, src, pos);
+      if (!matched) return;
+
+      const [all, name, pattern, format, options] = matched;
+      const convert = createConverter(pattern, format, options);
+      if (!convert) return;
+
+      const end = pos + all.length;
+      if (/^\d/.test(name)) {
+        const mirror: Node = {
+          type: "tabstop",
+          id: Number(name),
+          children: [],
+        };
+        return [{ type: "converted", children: [mirror], convert }, end];
+      }
+      const children = variable(name, []);
+      // VSCode ignores transformations of unknown variables
+      return children[0].type === "tabstop"
+        ? [children, end]
+        : [{ type: "converted", children, convert }, end];
+    },
     choiceEscape: /\\([,|\\])/g,
-    variable: variableConverter(body),
+    variable,
   })(body);
+};
 
 const parseNodes = (
   src: string,
@@ -146,15 +175,15 @@ const parseDollar = (
   src: string,
   pos: number,
   dialect: Dialect,
-): [node: Node | Node[], end: number] | undefined => {
-  const { variable } = dialect;
+): Parsed | undefined => {
+  const { variable, transformation } = dialect;
   const pattern = variable
     ? /\$(?:(\d+|[A-Za-z_]\w*)|\{(\d+|[A-Za-z_]\w*)([:}]))/y
     : /\$(?:(\d+)|\{(\d+|VISUAL)([:}]))/y;
   pattern.lastIndex = pos;
   const matched = pattern.exec(src);
   if (!matched) {
-    return (dialect.hasTransformations && parseTransformation(src, pos)) ||
+    return transformation?.(src, pos) ||
       (dialect.choiceEscape &&
         parseChoices(src, pos, dialect.choiceEscape)) ||
       undefined;
@@ -172,8 +201,8 @@ const parseDollar = (
     return [create(bare ?? braced, []), pattern.lastIndex];
   }
 
-  if (dialect.hasTransformations && braced === "VISUAL") {
-    const parsed = parseTransformation(src, pos);
+  if (transformation && braced === "VISUAL") {
+    const parsed = transformation(src, pos);
     if (parsed) return parsed;
   }
 
